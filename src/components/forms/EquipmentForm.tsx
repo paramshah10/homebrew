@@ -88,10 +88,10 @@ export function EquipmentForm({
         </Field>
       </div>
       <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-medium text-stone-800">Compatible brew methods *</legend>
+        <legend className="text-sm font-bold text-neutral-800">Compatible brew methods *</legend>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {brewMethods.map((method) => (
-            <label key={method.id} className="flex items-center gap-3 rounded-md border border-stone-200 bg-white p-3 text-sm">
+            <label key={method.id} className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-sm transition hover:border-neutral-950 hover:bg-neutral-50">
               <input
                 type="checkbox"
                 checked={form.compatibleBrewMethods.includes(method.id)}

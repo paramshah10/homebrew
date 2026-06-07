@@ -3,6 +3,8 @@ export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "othe
 export type BeanType = "arabica" | "robusta" | "blend" | "unknown";
 export type ParameterType = "number" | "text" | "select";
 export type BrewLogVisibility = "private" | "public";
+export type ProductType = "coffee" | "equipment";
+export type ProductStatus = "active" | "archived" | "coming-soon";
 
 export interface AppUser {
   id: string;
@@ -30,6 +32,8 @@ export interface BrewMethod {
 
 export interface CoffeeBag {
   id: string;
+  productId?: string;
+  roasterId?: string;
   name: string;
   roasterCompany: string;
   origin: string;
@@ -39,6 +43,24 @@ export interface CoffeeBag {
   process: CoffeeProcess;
   beanType: BeanType;
   tastingNotes: string[];
+  producer?: string;
+  variety?: string;
+  altitudeMeters?: number;
+  quantityGrams?: number;
+  caffeine?: string;
+  description?: string;
+  recommendedBrewMethods?: string[];
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Roaster {
+  id: string;
+  name: string;
+  slug: string;
+  countryRegion: string;
+  website?: string;
   createdByUserId: string;
   createdAt: string;
   updatedAt: string;
@@ -46,6 +68,7 @@ export interface CoffeeBag {
 
 export interface Equipment {
   id: string;
+  productId?: string;
   name: string;
   brand: string;
   model: string;
@@ -55,6 +78,33 @@ export interface Equipment {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ProductBase {
+  id: string;
+  productType: ProductType;
+  name: string;
+  parentId?: string;
+  parentName?: string;
+  status: ProductStatus;
+  searchKeywords: string[];
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CoffeeProduct extends ProductBase {
+  productType: "coffee";
+  parentId: string;
+  parentName: string;
+  coffee: Omit<CoffeeBag, "id" | "productId" | "createdByUserId" | "createdAt" | "updatedAt">;
+}
+
+export interface EquipmentProduct extends ProductBase {
+  productType: "equipment";
+  equipment: Omit<Equipment, "id" | "productId" | "createdByUserId" | "createdAt" | "updatedAt">;
+}
+
+export type Product = CoffeeProduct | EquipmentProduct;
 
 export interface BrewRating {
   overall: number;

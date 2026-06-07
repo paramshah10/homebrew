@@ -15,11 +15,13 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { nowIso } from "./dates";
-import type { AppUser, BrewLog, BrewMethod, CoffeeBag, Equipment } from "../types";
+import type { AppUser, BrewLog, BrewMethod, CoffeeBag, Equipment, Product, Roaster } from "../types";
 
 export type CoffeeBagInput = Omit<CoffeeBag, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
 export type EquipmentInput = Omit<Equipment, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
 export type BrewLogInput = Omit<BrewLog, "id" | "userId" | "createdAt" | "updatedAt">;
+export type RoasterInput = Omit<Roaster, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
+export type ProductInput = Omit<Product, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
 
 type Subscriber<T> = (items: T[]) => void;
 type ErrorHandler = (error: Error) => void;
@@ -58,6 +60,58 @@ export async function upsertUserProfile(user: AppUser): Promise<void> {
 
 export function subscribeCoffeeBags(subscriber: Subscriber<CoffeeBag>, onError?: ErrorHandler) {
   return subscribeCollection<CoffeeBag>("coffeeBags", subscriber, onError, "name");
+}
+
+export function subscribeRoasters(subscriber: Subscriber<Roaster>, onError?: ErrorHandler) {
+  return subscribeCollection<Roaster>("roasters", subscriber, onError, "name");
+}
+
+export async function createRoaster(input: RoasterInput, userId: string): Promise<string> {
+  const timestamp = nowIso();
+  const ref = await addDoc(collection(db, "roasters"), {
+    ...input,
+    createdByUserId: userId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  return ref.id;
+}
+
+export async function updateRoaster(id: string, input: RoasterInput): Promise<void> {
+  await updateDoc(doc(db, "roasters", id), {
+    ...input,
+    updatedAt: nowIso(),
+  });
+}
+
+export async function deleteRoaster(id: string): Promise<void> {
+  await deleteDoc(doc(db, "roasters", id));
+}
+
+export function subscribeProducts(subscriber: Subscriber<Product>, onError?: ErrorHandler) {
+  return subscribeCollection<Product>("products", subscriber, onError, "name");
+}
+
+export async function createProduct(input: ProductInput, userId: string): Promise<string> {
+  const timestamp = nowIso();
+  const ref = await addDoc(collection(db, "products"), {
+    ...input,
+    createdByUserId: userId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  return ref.id;
+}
+
+export async function updateProduct(id: string, input: ProductInput): Promise<void> {
+  await updateDoc(doc(db, "products", id), {
+    ...input,
+    updatedAt: nowIso(),
+  });
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  await deleteDoc(doc(db, "products", id));
 }
 
 export async function createCoffeeBag(input: CoffeeBagInput, userId: string): Promise<string> {

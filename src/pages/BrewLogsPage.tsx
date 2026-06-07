@@ -1,5 +1,7 @@
+import { useMemo, useState } from "react";
 import { BrewLogForm } from "../components/forms/BrewLogForm";
 import { Button } from "../components/ui/Button";
+import { ArrowRightIcon, PlusIcon, SearchIcon, SlidersIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
 import { EmptyState } from "../components/ui/Status";
 import { StatBlock } from "../components/ui/StatBlock";
@@ -12,31 +14,116 @@ import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
 import type { BrewLog } from "../types";
 
+function parameterValue(log: BrewLog, keys: string[], fallback = "—"): string {
+  const key = keys.find((candidate) => log.brewParameters[candidate] != null && log.brewParameters[candidate] !== "");
+  return key ? String(log.brewParameters[key]) : fallback;
+}
+
+function brewLogMetric(log: BrewLog) {
+  const dose = parameterValue(log, ["doseGrams", "coffeeGrams"]);
+  const water = parameterValue(log, ["yieldGrams", "waterGrams", "waterAmount"]);
+  const time = parameterValue(log, ["brewTimeSeconds", "steepTimeSeconds"]);
+  return {
+    dose: dose === "—" ? dose : `${dose}g`,
+    yield: water === "—" ? water : `${water}g`,
+    time: time === "—" ? time : `${time}s`,
+  };
+}
+
 export function BrewLogsPage() {
   const { brewLogs } = useData();
+  const [search, setSearch] = useState("");
+  const filteredLogs = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return brewLogs;
+    return brewLogs.filter((log) =>
+      [log.coffeeBagSnapshot.name, log.coffeeBagSnapshot.roasterCompany, log.brewMethodSnapshot.name, log.notes]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle),
+    );
+  }, [brewLogs, search]);
 
   return (
     <>
-      <PageHeader title="Brew Logs" eyebrow="Every cup attempt" action={<Button onClick={() => navigate("/brew-logs/new")}>New Brew Log</Button>} />
+      <PageHeader
+        title="Brew Logs"
+        eyebrow="Review past extractions and refine your technique."
+        action={
+          <div className="flex items-center gap-3">
+            <label className="relative hidden md:block">
+              <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-neutral-400" />
+              <input
+                className="h-12 w-80 rounded-lg border border-transparent bg-white/80 pl-12 pr-4 text-sm text-neutral-900 outline-none transition focus:border-neutral-950 focus:ring-4 focus:ring-neutral-100"
+                placeholder="Search beans, roasters..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <Button variant="secondary" className="px-4">
+              <SlidersIcon className="size-5" />
+            </Button>
+            <Button className="gap-2" onClick={() => navigate("/brew-logs/new")}>
+              <PlusIcon className="size-5" />
+              New Brew Log
+            </Button>
+          </div>
+        }
+      />
       {brewLogs.length === 0 ? (
         <EmptyState title="No logs yet" body="Record brew attempts to unlock personal analytics." />
       ) : (
-        <div className="overflow-hidden rounded-md border border-stone-200 bg-white">
-          {brewLogs.map((log) => (
-            <button
-              key={log.id}
-              className="grid w-full gap-2 border-b border-stone-100 p-4 text-left transition last:border-b-0 hover:bg-stone-50 md:grid-cols-[1fr_160px_120px_80px]"
-              onClick={() => navigate(`/brew-logs/${log.id}`)}
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{log.coffeeBagSnapshot.name}</span>
-                <span className="text-sm text-stone-500">{log.brewMethodSnapshot.name}</span>
-              </span>
-              <span className="text-sm text-stone-500">{displayDate(log.brewedAt)}</span>
-              <span className="text-sm capitalize text-stone-500">{log.visibility}</span>
-              <span className="font-semibold">{formatAverage(log.rating.overall)}</span>
-            </button>
-          ))}
+        <div className="grid gap-5 xl:grid-cols-3">
+          {filteredLogs.map((log) => {
+            const metric = brewLogMetric(log);
+            const notes = log.coffeeBagSnapshot.name.split(" ").slice(0, 3);
+            return (
+              <button
+                key={log.id}
+                className="panel group flex min-h-[23rem] flex-col rounded-lg p-6 text-left transition duration-200 hover:-translate-y-0.5 hover:border-neutral-950"
+                onClick={() => navigate(`/brew-logs/${log.id}`)}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="chip">{log.brewMethodSnapshot.name}</span>
+                    <span className="chip bg-neutral-100 text-neutral-950">{log.equipmentSnapshots[0]?.name ?? "Setup"}</span>
+                  </div>
+                  <span className="text-lg leading-none text-red-500">{"★".repeat(Math.round(log.rating.overall / 2))}</span>
+                </div>
+                <div className="mt-5">
+                  <h2 className="text-2xl font-black leading-tight text-neutral-950">{log.coffeeBagSnapshot.name}</h2>
+                  <p className="mt-2 text-lg text-neutral-600">{log.coffeeBagSnapshot.roasterCompany}</p>
+                </div>
+                <div className="my-6 h-px bg-neutral-100" />
+                <div className="grid grid-cols-3 gap-4">
+                  {[
+                    ["Dose", metric.dose],
+                    ["Yield", metric.yield],
+                    ["Time", metric.time],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <p className="mono-label text-[0.65rem] font-bold text-neutral-400">{label}</p>
+                      <p className="mt-2 font-mono text-3xl font-black text-neutral-950">{value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {(log.coffeeBagSnapshot.name ? notes : ["Clean", "Bright"]).map((note) => (
+                    <span className="chip" key={note}>
+                      {note}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-auto flex items-center justify-between pt-6">
+                  <span className="text-sm font-medium text-neutral-600">{displayDate(log.brewedAt)}</span>
+                  <span className="flex items-center gap-1 font-bold text-red-500 transition group-hover:translate-x-1">
+                    Details
+                    <ArrowRightIcon className="size-4" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
     </>
@@ -65,8 +152,12 @@ export function BrewLogFormPage({ id }: { id?: string }) {
           body="Brew logs need one coffee bag and at least one compatible equipment item."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => navigate("/coffee-bags/new")}>Add Coffee Bag</Button>
+              <Button className="gap-2" onClick={() => navigate("/coffee-bags/new")}>
+                <PlusIcon className="size-5" />
+                Add Coffee Bag
+              </Button>
               <Button variant="secondary" onClick={() => navigate("/equipment/new")}>
+                <PlusIcon className="size-5" />
                 Add Equipment
               </Button>
             </div>
@@ -126,8 +217,8 @@ export function BrewLogDetailPage({ id }: { id: string }) {
         <h2 className="text-lg font-semibold">Rating breakdown</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Object.entries(ratingBreakdown([log])).map(([key, value]) => (
-            <div key={key} className="rounded-md bg-stone-50 p-3">
-              <p className="text-xs uppercase text-stone-500">{key}</p>
+            <div key={key} className="rounded-lg bg-neutral-50 p-3">
+              <p className="mono-label text-[0.65rem] text-neutral-500">{key}</p>
               <p className="text-xl font-semibold">{formatAverage(value)}</p>
             </div>
           ))}
@@ -137,8 +228,8 @@ export function BrewLogDetailPage({ id }: { id: string }) {
         <h2 className="text-lg font-semibold">Brew parameters</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(log.brewParameters).map(([key, value]) => (
-            <div key={key} className="rounded-md bg-stone-50 p-3">
-              <p className="text-xs uppercase text-stone-500">{key}</p>
+            <div key={key} className="rounded-lg bg-neutral-50 p-3">
+              <p className="mono-label text-[0.65rem] text-neutral-500">{key}</p>
               <p className="font-medium">{String(value)}</p>
             </div>
           ))}
@@ -147,7 +238,7 @@ export function BrewLogDetailPage({ id }: { id: string }) {
       {log.notes ? (
         <Panel>
           <h2 className="text-lg font-semibold">Notes</h2>
-          <p className="mt-3 whitespace-pre-wrap text-sm text-stone-700">{log.notes}</p>
+          <p className="mt-3 whitespace-pre-wrap text-sm text-neutral-700">{log.notes}</p>
         </Panel>
       ) : null}
     </>
@@ -156,15 +247,15 @@ export function BrewLogDetailPage({ id }: { id: string }) {
 
 export function BrewLogMiniList({ logs }: { logs: BrewLog[] }) {
   return (
-    <div className="divide-y divide-stone-100 rounded-md border border-stone-200 bg-white">
+    <div className="panel divide-y divide-neutral-100 overflow-hidden rounded-lg">
       {logs.map((log) => (
-        <button key={log.id} className="grid w-full gap-2 p-3 text-left md:grid-cols-[1fr_140px_70px]" onClick={() => navigate(`/brew-logs/${log.id}`)}>
+        <button key={log.id} className="grid w-full gap-2 p-3 text-left transition hover:bg-neutral-50 md:grid-cols-[1fr_140px_70px]" onClick={() => navigate(`/brew-logs/${log.id}`)}>
           <span>
-            <span className="block font-medium">{log.coffeeBagSnapshot.name}</span>
-            <span className="text-sm text-stone-500">{log.brewMethodSnapshot.name}</span>
+            <span className="block font-bold text-neutral-950">{log.coffeeBagSnapshot.name}</span>
+            <span className="text-sm text-neutral-500">{log.brewMethodSnapshot.name}</span>
           </span>
-          <span className="text-sm text-stone-500">{displayDate(log.brewedAt)}</span>
-          <span className="font-semibold">{formatAverage(log.rating.overall)}</span>
+          <span className="text-sm text-neutral-500">{displayDate(log.brewedAt)}</span>
+          <span className="font-black text-red-500">{formatAverage(log.rating.overall)}</span>
         </button>
       ))}
     </div>

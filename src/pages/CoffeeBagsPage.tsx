@@ -1,42 +1,242 @@
+import { useMemo, useState } from "react";
 import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
+import { ArrowRightIcon, ChartIcon, CupIcon, GridIcon, PlusIcon, SearchIcon, SlidersIcon, TimerIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
+import { CoffeeProductVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
 import { StatBlock, StatList } from "../components/ui/StatBlock";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { averageBy, averageRating, ratingBreakdown } from "../lib/analytics";
+import {
+  coffeeFilterOptions,
+  coffeeMatchesFilters,
+  coffeeSummary,
+  emptyCoffeeFilters,
+  formatLabel,
+  roasterKey,
+  type CoffeeFilters,
+} from "../lib/catalog";
 import { createCoffeeBag, deleteCoffeeBag, updateCoffeeBag, type CoffeeBagInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
+import type { CoffeeBag } from "../types";
 import { BrewLogMiniList } from "./BrewLogsPage";
 
-export function CoffeeBagsPage() {
-  const { coffeeBags, brewLogs } = useData();
+type FilterSetter = (filters: CoffeeFilters) => void;
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="border-t border-neutral-200 py-4">
+      <span className="mb-2 flex items-center justify-between text-base font-bold text-neutral-950">
+        {label}
+        <span className="text-2xl font-light">+</span>
+      </span>
+      <select
+        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-950"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function CoffeeFilterRail({
+  bags,
+  filters,
+  setFilters,
+  showRoaster = true,
+}: {
+  bags: CoffeeBag[];
+  filters: CoffeeFilters;
+  setFilters: FilterSetter;
+  showRoaster?: boolean;
+}) {
+  const options = coffeeFilterOptions(bags);
+  const set = (patch: Partial<CoffeeFilters>) => setFilters({ ...filters, ...patch });
+
+  return (
+    <aside className="lg:sticky lg:top-8 lg:self-start">
+      <div className="mb-8 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <SlidersIcon className="size-5" />
+          <h2 className="text-xl font-black">Filters</h2>
+        </div>
+        <button className="font-bold text-red-500 underline" onClick={() => setFilters(emptyCoffeeFilters)}>
+          Clear
+        </button>
+      </div>
+      <FilterSelect
+        label="Roast Level"
+        value={filters.roastLevel}
+        options={[
+          { value: "all", label: "All roast levels" },
+          ...["light", "medium-light", "medium", "medium-dark", "dark"].map((value) => ({ value, label: formatLabel(value) })),
+        ]}
+        onChange={(value) => set({ roastLevel: value as CoffeeFilters["roastLevel"] })}
+      />
+      <FilterSelect
+        label="Origin"
+        value={filters.origin}
+        options={[{ value: "all", label: "All origins" }, ...options.origins.map((value) => ({ value, label: value }))]}
+        onChange={(origin) => set({ origin })}
+      />
+      <FilterSelect
+        label="Process"
+        value={filters.process}
+        options={[
+          { value: "all", label: "All processes" },
+          ...["washed", "natural", "honey", "anaerobic", "other"].map((value) => ({ value, label: formatLabel(value) })),
+        ]}
+        onChange={(value) => set({ process: value as CoffeeFilters["process"] })}
+      />
+      <FilterSelect
+        label="Coffee Type"
+        value={filters.beanType}
+        options={[{ value: "all", label: "All bean types" }, ...options.beanTypes.map((value) => ({ value, label: formatLabel(value) }))]}
+        onChange={(beanType) => set({ beanType })}
+      />
+      {showRoaster ? (
+        <FilterSelect
+          label="Roaster"
+          value={filters.roaster}
+          options={[
+            { value: "all", label: "All roasters" },
+            ...options.roasters.map((value) => ({ value: roasterKey(value), label: value })),
+          ]}
+          onChange={(roaster) => set({ roaster })}
+        />
+      ) : null}
+    </aside>
+  );
+}
+
+function CoffeeCatalogCard({ bag, logCount }: { bag: CoffeeBag; logCount: number }) {
+  return (
+    <button className="group text-left" onClick={() => navigate(`/coffee-bags/${bag.id}`)}>
+      <div className="relative">
+        <CoffeeProductVisual bag={bag} />
+        {logCount > 2 ? (
+          <span className="absolute left-4 top-4 rounded-lg bg-neutral-100 px-4 py-2 text-sm font-bold text-neutral-950">Top Logged</span>
+        ) : null}
+      </div>
+      <div className="mt-6 flex items-start justify-between gap-5">
+        <div>
+          <p className="mono-label text-sm font-black text-neutral-950">{bag.roasterCompany}</p>
+          <h2 className="mt-3 text-2xl font-black text-neutral-950">{bag.name}</h2>
+          <p className="mt-2 text-lg text-neutral-700">{bag.tastingNotes.slice(0, 2).map(formatLabel).join(" & ") || formatLabel(bag.process)}</p>
+        </div>
+        <p className="whitespace-nowrap text-xl font-black text-neutral-950">{plural(logCount, "log")}</p>
+      </div>
+      <p className="mt-4 flex items-center gap-2 font-bold text-red-500 opacity-0 transition group-hover:opacity-100">
+        Details
+        <ArrowRightIcon className="size-4" />
+      </p>
+    </button>
+  );
+}
+
+function CoffeeCatalog({
+  bags,
+  title,
+  showRoasterFilter = true,
+}: {
+  bags: CoffeeBag[];
+  title: string;
+  showRoasterFilter?: boolean;
+}) {
+  const { brewLogs } = useData();
+  const [filters, setFilters] = useState<CoffeeFilters>(emptyCoffeeFilters);
+  const [sort, setSort] = useState("featured");
+  const filteredBags = useMemo(() => {
+    const visible = bags.filter((bag) => coffeeMatchesFilters(bag, filters));
+    return visible.sort((a, b) => {
+      if (sort === "roaster") return a.roasterCompany.localeCompare(b.roasterCompany);
+      if (sort === "roast") return a.roastLevel.localeCompare(b.roastLevel);
+      return a.name.localeCompare(b.name);
+    });
+  }, [bags, filters, sort]);
 
   return (
     <>
-      <PageHeader title="Coffee Bags" eyebrow="Global coffee database" action={<Button onClick={() => navigate("/coffee-bags/new")}>Add Coffee Bag</Button>} />
-      {coffeeBags.length === 0 ? (
-        <EmptyState title="No coffee bags yet" body="Add shared coffee bags, then reference them in brew logs." />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {coffeeBags.map((bag) => {
-            const count = brewLogs.filter((log) => log.coffeeBagId === bag.id).length;
-            return (
-              <button key={bag.id} className="rounded-md border border-stone-200 bg-white p-4 text-left shadow-sm transition hover:bg-stone-50" onClick={() => navigate(`/coffee-bags/${bag.id}`)}>
-                <p className="text-lg font-semibold">{bag.name}</p>
-                <p className="mt-1 text-sm text-stone-500">{bag.roasterCompany}</p>
-                <p className="mt-3 text-sm text-stone-600">
-                  {bag.roastLevel} / {bag.process} / {bag.beanType}
-                </p>
-                <p className="mt-3 text-xs uppercase tracking-wide text-stone-500">{plural(count, "personal log")}</p>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <PageHeader
+        title={title}
+        action={
+          <Button onClick={() => navigate("/coffee-bags/new")}>
+            <PlusIcon className="size-5" />
+            Add Coffee Bag
+          </Button>
+        }
+      />
+      <div className="grid gap-10 lg:grid-cols-[16rem_1fr]">
+        <CoffeeFilterRail bags={bags} filters={filters} setFilters={setFilters} showRoaster={showRoasterFilter} />
+        <section>
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-bold text-neutral-500">{plural(filteredBags.length, "coffee")}</p>
+            <label className="flex items-center gap-3">
+              <span className="flex items-center gap-2 text-lg font-black">
+                <SlidersIcon className="size-5" />
+                Sort
+              </span>
+              <select
+                className="min-w-44 rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-950 outline-none focus:border-neutral-950"
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+              >
+                <option value="featured">Featured</option>
+                <option value="roaster">Roaster</option>
+                <option value="roast">Roast level</option>
+              </select>
+            </label>
+          </div>
+          {filteredBags.length === 0 ? (
+            <EmptyState title="No coffees match these filters" body="Clear filters or add another coffee bag." />
+          ) : (
+            <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
+              {filteredBags.map((bag) => (
+                <CoffeeCatalogCard key={bag.id} bag={bag} logCount={brewLogs.filter((log) => log.coffeeBagId === bag.id).length} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </>
+  );
+}
+
+export function CoffeeBagsPage() {
+  const { coffeeBags } = useData();
+  return <CoffeeCatalog bags={coffeeBags} title="Coffee Bags" />;
+}
+
+export function RoasterCoffeesPage({ roasterId }: { roasterId: string }) {
+  const { coffeeBags } = useData();
+  const roasterBags = coffeeBags.filter((bag) => roasterKey(bag.roasterCompany) === roasterId);
+  const roasterName = roasterBags[0]?.roasterCompany ?? formatLabel(roasterId);
+
+  return (
+    <CoffeeCatalog
+      bags={roasterBags}
+      title={roasterName}
+      showRoasterFilter={false}
+    />
   );
 }
 
@@ -56,11 +256,42 @@ export function CoffeeBagFormPage({ id }: { id?: string }) {
 
   return (
     <>
-      <PageHeader title={existing ? "Edit Coffee Bag" : "Add Coffee Bag"} eyebrow="No ratings live here" />
+      <PageHeader title={existing ? "Edit Coffee Bag" : "Add Coffee Bag"} eyebrow="A coffee belongs under a roaster, then becomes selectable in brew logs." />
       <Panel>
         <CoffeeBagForm coffeeBag={existing} onSubmit={handleSubmit} submitLabel={existing ? "Update Coffee Bag" : "Save Coffee Bag"} />
       </Panel>
     </>
+  );
+}
+
+function CoffeeMetadata({ bag }: { bag: CoffeeBag }) {
+  const items = [
+    { icon: CupIcon, label: "Quantity", value: bag.quantityGrams ? `${bag.quantityGrams}g` : "Not set" },
+    { icon: GridIcon, label: "Roaster", value: bag.roasterCompany },
+    { icon: ChartIcon, label: "Origin", value: bag.origin || "Unknown" },
+    { icon: SearchIcon, label: "Region", value: bag.countryRegion || "Unknown" },
+    { icon: TimerIcon, label: "Process", value: formatLabel(bag.process) },
+    { icon: SlidersIcon, label: "Roast Level", value: formatLabel(bag.roastLevel) },
+    { icon: CupIcon, label: "Producer", value: bag.producer || "Not listed" },
+    { icon: GridIcon, label: "Variety", value: bag.variety || formatLabel(bag.beanType) },
+    { icon: ChartIcon, label: "Altitude", value: bag.altitudeMeters ? `${bag.altitudeMeters} meters` : "Not listed" },
+    { icon: TimerIcon, label: "Roast Date", value: bag.roastDate || "Not listed" },
+  ];
+
+  return (
+    <div className="grid gap-x-8 gap-y-5 border-y border-neutral-200 py-8 md:grid-cols-2 xl:grid-cols-5">
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <div key={`${item.label}-${item.value}`} className="flex items-center gap-3">
+            <Icon className="size-7 shrink-0 text-neutral-950" />
+            <p className="text-sm text-neutral-700">
+              <span className="font-black text-neutral-950">{item.label}:</span> {item.value}
+            </p>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -73,10 +304,12 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
 
   const coffeeBag = bag;
   const logs = brewLogs.filter((log) => log.coffeeBagId === bag.id);
+  const avg = averageRating(logs);
   const breakdown = ratingBreakdown(logs);
   const bestMethods = averageBy(logs, (log) => ({ id: log.brewMethodId, label: log.brewMethodSnapshot.name }));
   const topLogs = [...logs].sort((a, b) => b.rating.overall - a.rating.overall).slice(0, 5);
   const canEdit = user?.uid === bag.createdByUserId;
+  const summary = coffeeSummary(bag);
 
   async function remove() {
     if (window.confirm("Delete this coffee bag? Existing brew logs will keep their snapshots.")) {
@@ -87,74 +320,97 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader
-        title={bag.name}
-        eyebrow={`${bag.roasterCompany} - ${bag.origin || "Unknown origin"}`}
-        action={
-          canEdit ? (
-            <>
+      <div className="text-sm font-bold text-neutral-600">
+        <button onClick={() => navigate("/dashboard")}>Home</button>
+        <span> / </span>
+        <button onClick={() => navigate("/coffee-bags")}>All Coffee</button>
+        <span> / </span>
+        <span className="text-neutral-950">{bag.name}</span>
+      </div>
+
+      <section className="grid gap-12 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)]">
+        <div>
+          <CoffeeProductVisual bag={bag} size="large" />
+          <div className="mt-5 flex gap-4">
+            <button className="cool-media grid size-24 place-items-center rounded-lg">
+              <CoffeeProductVisual bag={bag} size="thumb" />
+            </button>
+            <button className="cool-media grid size-24 place-items-center rounded-lg">
+              <CoffeeProductVisual bag={bag} size="thumb" />
+            </button>
+          </div>
+        </div>
+
+        <div className="pt-3">
+          <button className="mono-label text-sm font-black text-neutral-700" onClick={() => navigate(`/roasters/${roasterKey(bag.roasterCompany)}`)}>
+            {bag.roasterCompany}
+          </button>
+          <h1 className="mt-8 font-serif text-6xl font-black leading-none text-neutral-950">{bag.name}</h1>
+          <div className="mt-7 flex items-center gap-3">
+            <span className="text-2xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
+            <span className="text-lg text-neutral-700">{plural(logs.length, "review")}</span>
+          </div>
+          <p className="mt-8 text-3xl font-black text-neutral-950">{avg ? `${formatAverage(avg)} personal avg` : "No personal rating yet"}</p>
+          <p className="mt-9 mono-label text-lg text-neutral-700">{summary.profile}</p>
+          <p className="mt-7 max-w-4xl text-xl leading-relaxed text-neutral-700">
+            {bag.description || summary.details}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {bag.tastingNotes.map((note) => (
+              <span className="chip" key={note}>
+                {formatLabel(note)}
+              </span>
+            ))}
+          </div>
+          {canEdit ? (
+            <div className="mt-10 flex flex-wrap gap-3">
               <Button variant="secondary" onClick={() => navigate(`/coffee-bags/${bag.id}/edit`)}>
                 Edit
               </Button>
               <Button variant="danger" onClick={remove}>
                 Delete
               </Button>
-            </>
-          ) : null
-        }
-      />
-      <Grid>
-        <StatBlock label="Personal average" value={formatAverage(averageRating(logs))} detail={plural(logs.length, "log")} />
-        <StatBlock label="Best method" value={bestMethods[0]?.label ?? "No data"} detail={bestMethods[0] ? `${formatAverage(bestMethods[0].average)} avg` : undefined} />
-        <StatBlock label="Roast/process" value={bag.roastLevel} detail={bag.process} />
-        <StatBlock label="Bean/origin" value={bag.beanType} detail={bag.countryRegion || bag.origin} />
-      </Grid>
-      <Panel>
-        <h2 className="text-lg font-semibold">Coffee information</h2>
-        <dl className="mt-4 grid gap-3 md:grid-cols-2">
-          {[
-            ["Roaster", bag.roasterCompany],
-            ["Origin", bag.origin],
-            ["Country/region", bag.countryRegion],
-            ["Roast date", bag.roastDate],
-            ["Tasting notes", bag.tastingNotes.join(", ") || "None listed"],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-md bg-stone-50 p-3">
-              <dt className="text-xs uppercase text-stone-500">{label}</dt>
-              <dd className="mt-1 font-medium">{value}</dd>
             </div>
-          ))}
-        </dl>
-      </Panel>
-      <Panel>
-        <h2 className="text-lg font-semibold">Rating breakdown</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {Object.entries(breakdown).map(([key, value]) => (
-            <div key={key} className="rounded-md bg-stone-50 p-3">
-              <p className="text-xs uppercase text-stone-500">{key}</p>
-              <p className="text-xl font-semibold">{formatAverage(value)}</p>
-            </div>
-          ))}
+          ) : null}
         </div>
-      </Panel>
-      <StatList title="Best brew methods for this coffee" stats={bestMethods} />
+      </section>
+
+      <CoffeeMetadata bag={bag} />
+
+      <section className="grid gap-8 xl:grid-cols-[0.8fr_1.2fr]">
+        <Panel>
+          <h2 className="font-serif text-3xl font-black text-neutral-950">Brew Details</h2>
+          <div className="mt-6 space-y-4">
+            {Object.entries(breakdown).map(([key, value]) => (
+              <div key={key} className="flex items-center justify-between border-b border-neutral-100 pb-3 last:border-b-0">
+                <p className="mono-label text-sm text-neutral-500">{key}</p>
+                <p className="text-lg font-black text-neutral-950">{formatAverage(value)}</p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <div className="grid gap-6">
+          <Grid>
+            <StatBlock label="Personal average" value={formatAverage(avg)} detail={plural(logs.length, "log")} />
+            <StatBlock label="Best method" value={bestMethods[0]?.label ?? "No data"} detail={bestMethods[0] ? `${formatAverage(bestMethods[0].average)} avg` : undefined} />
+            <StatBlock label="Roast/process" value={formatLabel(bag.roastLevel)} detail={formatLabel(bag.process)} />
+            <StatBlock label="Bean/origin" value={formatLabel(bag.beanType)} detail={bag.countryRegion || bag.origin} />
+          </Grid>
+          <StatList title="Best brew methods for this coffee" stats={bestMethods} />
+        </div>
+      </section>
+
       <Panel>
-        <h2 className="text-lg font-semibold">User brew logs</h2>
+        <h2 className="font-serif text-3xl font-black text-neutral-950">Brew Logs</h2>
         <div className="mt-4">
           {logs.length > 0 ? <BrewLogMiniList logs={logs} /> : <EmptyState title="No personal logs for this coffee yet" />}
         </div>
       </Panel>
       <Panel>
-        <h2 className="text-lg font-semibold">Best-rated brew logs</h2>
+        <h2 className="font-serif text-3xl font-black text-neutral-950">Best Rated Brew Logs</h2>
         <div className="mt-4">
           {topLogs.length > 0 ? <BrewLogMiniList logs={topLogs} /> : <EmptyState title="No top logs yet" />}
         </div>
-      </Panel>
-      <Panel>
-        <h2 className="text-lg font-semibold">Future community ratings</h2>
-        <p className="mt-2 text-sm text-stone-600">
-          Schema-ready placeholder. Future stats will read <code>coffeeBagBrewMethodStats/&lt;coffeeBagId&gt;_&lt;brewMethodId&gt;</code> and use only public brew logs with rating counts.
-        </p>
       </Panel>
     </>
   );

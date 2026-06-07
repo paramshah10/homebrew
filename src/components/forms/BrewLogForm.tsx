@@ -151,19 +151,19 @@ export function BrewLogForm({
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-medium text-stone-800">Compatible equipment *</legend>
+        <legend className="text-sm font-bold text-neutral-800">Compatible equipment *</legend>
         {compatibleEquipment.length === 0 ? (
-          <p className="rounded-md border border-dashed border-stone-300 p-4 text-sm text-stone-500">
+          <p className="rounded-lg border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">
             Add equipment compatible with this brew method first.
           </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {compatibleEquipment.map((item) => (
-              <label key={item.id} className="flex items-center gap-3 rounded-md border border-stone-200 bg-white p-3 text-sm">
+              <label key={item.id} className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-sm transition hover:border-neutral-950 hover:bg-neutral-50">
                 <input type="checkbox" checked={equipmentIds.includes(item.id)} onChange={() => toggleEquipment(item.id)} />
                 <span>
                   {item.name}
-                  <span className="block text-xs text-stone-500">{item.equipmentType}</span>
+                  <span className="block text-xs text-neutral-500">{item.equipmentType}</span>
                 </span>
               </label>
             ))}
@@ -173,7 +173,7 @@ export function BrewLogForm({
 
       {selectedMethod ? (
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-stone-950">{selectedMethod.name} parameters</h3>
+          <h3 className="text-base font-black text-neutral-950">{selectedMethod.name} parameters</h3>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {selectedMethod.allowedParameters.map((param) => (
               <Field key={param.key} label={param.label} required={param.required} hint={param.unit}>
@@ -203,7 +203,7 @@ export function BrewLogForm({
       ) : null}
 
       <section className="flex flex-col gap-4">
-        <h3 className="text-base font-semibold text-stone-950">Ratings</h3>
+        <h3 className="text-base font-black text-neutral-950">Ratings</h3>
         <RatingInput value={rating} onChange={setRating} />
       </section>
 

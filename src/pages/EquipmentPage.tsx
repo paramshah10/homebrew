@@ -1,5 +1,6 @@
 import { EquipmentForm } from "../components/forms/EquipmentForm";
 import { Button } from "../components/ui/Button";
+import { EditIcon, PlusIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
 import { EmptyState } from "../components/ui/Status";
 import { StatBlock, StatList } from "../components/ui/StatBlock";
@@ -13,26 +14,72 @@ import { BrewLogMiniList } from "./BrewLogsPage";
 
 export function EquipmentPage() {
   const { equipment, brewMethods, brewLogs } = useData();
+  const [featured, ...rest] = equipment;
 
   return (
     <>
-      <PageHeader title="Equipment" eyebrow="Global gear database" action={<Button onClick={() => navigate("/equipment/new")}>Add Equipment</Button>} />
+      <PageHeader
+        title="My Arsenal"
+        eyebrow="Manage your brewing equipment and grinders."
+        action={
+          <Button onClick={() => navigate("/equipment/new")}>
+            <PlusIcon className="size-5" />
+            Add Equipment
+          </Button>
+        }
+      />
       {equipment.length === 0 ? (
         <EmptyState title="No equipment yet" body="Add gear and mark which brew methods it supports." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {equipment.map((item) => {
-            const count = brewLogs.filter((log) => log.equipmentIds.includes(item.id)).length;
-            const methods = brewMethods.filter((method) => item.compatibleBrewMethods.includes(method.id)).map((method) => method.name);
-            return (
-              <button key={item.id} className="rounded-md border border-stone-200 bg-white p-4 text-left shadow-sm transition hover:bg-stone-50" onClick={() => navigate(`/equipment/${item.id}`)}>
-                <p className="text-lg font-semibold">{item.name}</p>
-                <p className="mt-1 text-sm text-stone-500">{[item.brand, item.model].filter(Boolean).join(" ") || item.equipmentType}</p>
-                <p className="mt-3 text-sm text-stone-600">{methods.join(", ") || "No methods"}</p>
-                <p className="mt-3 text-xs uppercase tracking-wide text-stone-500">{plural(count, "personal log")}</p>
-              </button>
-            );
-          })}
+        <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+          {featured ? (
+            <button
+              className="panel cool-media group relative min-h-[34rem] overflow-hidden rounded-lg p-7 text-left transition duration-200 hover:-translate-y-0.5 hover:border-neutral-950"
+              onClick={() => navigate(`/equipment/${featured.id}`)}
+            >
+              <span className="chip absolute left-7 top-7 bg-white/82">{featured.equipmentType}</span>
+              <span className="absolute right-7 top-7 grid size-14 place-items-center rounded-full bg-white/70 text-neutral-600">•••</span>
+              <div className="absolute inset-x-24 top-24 h-72 rounded-lg border border-white/80 bg-white/38" />
+              <div className="absolute inset-x-20 top-56 h-24 rounded-lg bg-white/45" />
+              <div className="absolute bottom-7 left-7 right-7">
+                <h2 className="text-4xl font-black text-neutral-950">{featured.name}</h2>
+                <p className="mt-3 max-w-2xl text-xl leading-relaxed text-neutral-700">
+                  {[featured.brand, featured.model].filter(Boolean).join(" ") || "Configured for precise brew tracking."}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <span className="chip bg-neutral-100 text-neutral-950">{plural(brewLogs.filter((log) => log.equipmentIds.includes(featured.id)).length, "log")}</span>
+                  <span className="chip bg-white/82">
+                    {brewMethods.filter((method) => featured.compatibleBrewMethods.includes(method.id))[0]?.name ?? "Compatible"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          ) : null}
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
+            {rest.map((item) => {
+              const count = brewLogs.filter((log) => log.equipmentIds.includes(item.id)).length;
+              const methods = brewMethods.filter((method) => item.compatibleBrewMethods.includes(method.id)).map((method) => method.name);
+              return (
+                <button
+                  key={item.id}
+                  className="panel group flex min-h-44 gap-5 rounded-lg p-6 text-left transition duration-200 hover:-translate-y-0.5 hover:border-neutral-950"
+                  onClick={() => navigate(`/equipment/${item.id}`)}
+                >
+                  <div className="cool-media grid size-20 shrink-0 place-items-center rounded-lg">
+                    <span className="mono-label text-neutral-950">{item.equipmentType.slice(0, 2)}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="mono-label text-[0.7rem] font-bold text-neutral-950">{item.equipmentType}</p>
+                      <EditIcon className="size-5 text-neutral-400 transition group-hover:text-red-500" />
+                    </div>
+                    <h2 className="mt-4 truncate text-2xl font-black text-neutral-950">{item.name}</h2>
+                    <p className="mt-2 line-clamp-2 text-neutral-600">{methods.join(", ") || "No methods"} · {plural(count, "log")}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </>
@@ -118,8 +165,8 @@ export function EquipmentDetailPage({ id }: { id: string }) {
             ["Type", item.equipmentType],
             ["Compatible methods", methodNames.join(", ") || "None listed"],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-md bg-stone-50 p-3">
-              <dt className="text-xs uppercase text-stone-500">{label}</dt>
+            <div key={label} className="rounded-lg bg-neutral-50 p-3">
+              <dt className="mono-label text-[0.65rem] text-neutral-500">{label}</dt>
               <dd className="mt-1 font-medium">{value}</dd>
             </div>
           ))}

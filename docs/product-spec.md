@@ -47,6 +47,8 @@ Fields:
 Fields:
 
 * id
+* productId (optional, links into generic Product catalog)
+* roasterId (optional, links to Roaster)
 * name
 * roaster/company
 * origin
@@ -63,9 +65,55 @@ Fields:
 Notes:
 
 * Coffee bags are shared/global.
+* Coffee hierarchy is Roaster -> Coffee. Coffee bag records can remain for MVP compatibility, but the catalog model should support roaster-level grouping and detail pages.
 * Coffee bags do not have a rating field.
 * Ratings for coffee bags are computed from brew logs that reference the coffee bag.
 * Community ratings for coffee bags should eventually be computed from public brew logs.
+
+2a. Roaster
+
+Fields:
+
+* id
+* name
+* slug
+* country/region
+* website
+* createdByUserId
+* createdAt
+* updatedAt
+
+Notes:
+
+* Roasters are shared/global.
+* A roaster can have many coffee products.
+* A roaster detail page should list all coffees from that roaster and support filters like roast level, origin, region, process, coffee type, and tasting profile.
+
+2b. Product
+
+Generic catalog collection used for coffee and equipment.
+
+Fields:
+
+* id
+* productType: coffee or equipment
+* name
+* parentId
+* parentName
+* status: active, archived, coming-soon
+* searchKeywords[]
+* coffee: coffee-specific details, when productType is coffee
+* equipment: equipment-specific details, when productType is equipment
+* createdByUserId
+* createdAt
+* updatedAt
+
+Notes:
+
+* Product allows a single listing/search/filter pattern across coffees and equipment.
+* Coffee products should live under a roaster parent.
+* Equipment products can use brand or equipment type as their parent/grouping.
+* Product pages should support listing all coffee products, all coffee bags, and all equipment with filters appropriate to the product type.
 
 3. BrewMethod
 
@@ -251,6 +299,7 @@ Required pages:
 * Brew Log Detail
 * Coffee Bags List
 * Coffee Bag Detail
+* Roaster Detail / Roaster Coffees List
 * Add Coffee Bag
 * Equipment List
 * Equipment Detail
@@ -270,13 +319,24 @@ Show a quick summary for the signed-in user:
 Coffee Bag Detail:
 For a selected coffee bag, show:
 
-* Coffee bag information
+* Product-detail layout with a large coffee visual on the left and coffee/roaster information on the right
+* Coffee hierarchy: roaster first, then the specific coffee
+* Compact inline metadata, not large information boxes
+* Tasting notes, origin, region, process, roast level, bean type, and other coffee details
+* Brew details below the product header
 * User’s brew logs using this coffee bag
 * Average overall rating computed from the user’s brew logs
 * Average rating breakdown for acidity, bitterness, sweetness, body, aroma, and aftertaste
 * Best brew method for this coffee bag based on the user’s average overall rating
 * Best-rated brew logs for this coffee bag
 * Placeholder section for future community ratings by brew method
+
+Roaster Detail / Roaster Coffees List:
+
+* Show all coffees from one roaster.
+* Use a catalog grid with a left filter rail and sort controls.
+* Filters should include roast level, origin, region, process, coffee type, tasting profile, and price/weight when available.
+* Use a clean product-listing pattern: large pale product image panels, roaster/name text below, sparse controls, and strong whitespace.
 
 Equipment Detail:
 For a selected equipment item, show:

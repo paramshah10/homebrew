@@ -10,8 +10,22 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    function validOptionalString(data, field, maxLength) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLength);
+    }
+
+    function validOptionalNumber(data, field) {
+      return !(field in data) || data[field] is number;
+    }
+
+    function validOptionalStringList(data, field, maxItems) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxItems);
+    }
+
     function validCoffeeBag(data) {
       return data.keys().hasOnly([
+          'productId',
+          'roasterId',
           'name',
           'roasterCompany',
           'origin',
@@ -21,14 +35,23 @@ service cloud.firestore {
           'process',
           'beanType',
           'tastingNotes',
+          'producer',
+          'variety',
+          'altitudeMeters',
+          'quantityGrams',
+          'caffeine',
+          'description',
+          'recommendedBrewMethods',
           'createdByUserId',
           'createdAt',
           'updatedAt'
         ])
         && data.name is string
         && data.name.size() > 0
+        && data.name.size() <= 160
         && data.roasterCompany is string
         && data.roasterCompany.size() > 0
+        && data.roasterCompany.size() <= 160
         && data.origin is string
         && data.countryRegion is string
         && data.roastLevel in ['light', 'medium-light', 'medium', 'medium-dark', 'dark']
@@ -36,6 +59,40 @@ service cloud.firestore {
         && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'other']
         && data.beanType in ['arabica', 'robusta', 'blend', 'unknown']
         && data.tastingNotes is list
+        && data.tastingNotes.size() <= 20
+        && validOptionalString(data, 'productId', 128)
+        && validOptionalString(data, 'roasterId', 128)
+        && validOptionalString(data, 'producer', 160)
+        && validOptionalString(data, 'variety', 160)
+        && validOptionalNumber(data, 'altitudeMeters')
+        && validOptionalNumber(data, 'quantityGrams')
+        && validOptionalString(data, 'caffeine', 80)
+        && validOptionalString(data, 'description', 1200)
+        && validOptionalStringList(data, 'recommendedBrewMethods', 12)
+        && data.createdByUserId is string
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function validRoaster(data) {
+      return data.keys().hasOnly([
+          'name',
+          'slug',
+          'countryRegion',
+          'website',
+          'createdByUserId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 160
+        && data.slug is string
+        && data.slug.size() > 0
+        && data.slug.size() <= 160
+        && data.countryRegion is string
+        && data.countryRegion.size() <= 160
+        && validOptionalString(data, 'website', 300)
         && data.createdByUserId is string
         && data.createdAt is string
         && data.updatedAt is string;
@@ -43,6 +100,7 @@ service cloud.firestore {
 
     function validEquipment(data) {
       return data.keys().hasOnly([
+          'productId',
           'name',
           'brand',
           'model',
@@ -54,15 +112,117 @@ service cloud.firestore {
         ])
         && data.name is string
         && data.name.size() > 0
+        && data.name.size() <= 160
+        && data.brand is string
+        && data.brand.size() <= 160
+        && data.model is string
+        && data.model.size() <= 160
+        && data.equipmentType is string
+        && data.equipmentType.size() > 0
+        && data.equipmentType.size() <= 120
+        && data.compatibleBrewMethods is list
+        && data.compatibleBrewMethods.size() > 0
+        && data.compatibleBrewMethods.size() <= 20
+        && validOptionalString(data, 'productId', 128)
+        && data.createdByUserId is string
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function validProductCoffee(data) {
+      return data is map
+        && data.keys().hasOnly([
+          'name',
+          'roasterId',
+          'roasterCompany',
+          'origin',
+          'countryRegion',
+          'roastLevel',
+          'roastDate',
+          'process',
+          'beanType',
+          'tastingNotes',
+          'producer',
+          'variety',
+          'altitudeMeters',
+          'quantityGrams',
+          'caffeine',
+          'description',
+          'recommendedBrewMethods'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 160
+        && data.roasterId is string
+        && data.roasterCompany is string
+        && data.origin is string
+        && data.countryRegion is string
+        && data.roastLevel in ['light', 'medium-light', 'medium', 'medium-dark', 'dark']
+        && data.roastDate is string
+        && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'other']
+        && data.beanType in ['arabica', 'robusta', 'blend', 'unknown']
+        && data.tastingNotes is list
+        && data.tastingNotes.size() <= 20
+        && validOptionalString(data, 'producer', 160)
+        && validOptionalString(data, 'variety', 160)
+        && validOptionalNumber(data, 'altitudeMeters')
+        && validOptionalNumber(data, 'quantityGrams')
+        && validOptionalString(data, 'caffeine', 80)
+        && validOptionalString(data, 'description', 1200)
+        && validOptionalStringList(data, 'recommendedBrewMethods', 12);
+    }
+
+    function validProductEquipment(data) {
+      return data is map
+        && data.keys().hasOnly([
+          'name',
+          'brand',
+          'model',
+          'equipmentType',
+          'compatibleBrewMethods'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 160
         && data.brand is string
         && data.model is string
         && data.equipmentType is string
         && data.equipmentType.size() > 0
         && data.compatibleBrewMethods is list
         && data.compatibleBrewMethods.size() > 0
+        && data.compatibleBrewMethods.size() <= 20;
+    }
+
+    function validProduct(data) {
+      return data.keys().hasOnly([
+          'productType',
+          'name',
+          'parentId',
+          'parentName',
+          'status',
+          'searchKeywords',
+          'coffee',
+          'equipment',
+          'createdByUserId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.productType in ['coffee', 'equipment']
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 160
+        && data.status in ['active', 'archived', 'coming-soon']
+        && data.searchKeywords is list
+        && data.searchKeywords.size() <= 50
+        && validOptionalString(data, 'parentId', 128)
+        && validOptionalString(data, 'parentName', 160)
         && data.createdByUserId is string
         && data.createdAt is string
-        && data.updatedAt is string;
+        && data.updatedAt is string
+        && (
+          (data.productType == 'coffee' && data.coffee is map && !('equipment' in data) && validProductCoffee(data.coffee))
+          || (data.productType == 'equipment' && data.equipment is map && !('coffee' in data) && validProductEquipment(data.equipment))
+        );
     }
 
     function validRating(rating) {
@@ -189,7 +349,37 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.createdByUserId == request.auth.uid
         && request.resource.data.createdByUserId == resource.data.createdByUserId
+        && request.resource.data.createdAt == resource.data.createdAt
         && validCoffeeBag(request.resource.data);
+      allow delete: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid;
+    }
+
+    match /roasters/{roasterId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdByUserId == request.auth.uid
+        && validRoaster(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid
+        && request.resource.data.createdByUserId == resource.data.createdByUserId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validRoaster(request.resource.data);
+      allow delete: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid;
+    }
+
+    match /products/{productId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdByUserId == request.auth.uid
+        && validProduct(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid
+        && request.resource.data.createdByUserId == resource.data.createdByUserId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.productType == resource.data.productType
+        && validProduct(request.resource.data);
       allow delete: if signedIn()
         && resource.data.createdByUserId == request.auth.uid;
     }
@@ -207,6 +397,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.createdByUserId == request.auth.uid
         && request.resource.data.createdByUserId == resource.data.createdByUserId
+        && request.resource.data.createdAt == resource.data.createdAt
         && validEquipment(request.resource.data);
       allow delete: if signedIn()
         && resource.data.createdByUserId == request.auth.uid;
@@ -219,6 +410,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
         && validBrewLog(request.resource.data);
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }

@@ -5,7 +5,8 @@ import { DataProvider } from "./context/DataContext";
 import { useHashRoute } from "./lib/navigation";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { BrewLogDetailPage, BrewLogFormPage, BrewLogsPage } from "./pages/BrewLogsPage";
-import { CoffeeBagDetailPage, CoffeeBagFormPage, CoffeeBagsPage } from "./pages/CoffeeBagsPage";
+import { CoffeeBagDetailPage, CoffeeBagFormPage, CoffeeBagsPage, RoasterCoffeesPage } from "./pages/CoffeeBagsPage";
+import { CommunityPage } from "./pages/CommunityPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EquipmentDetailPage, EquipmentFormPage, EquipmentPage } from "./pages/EquipmentPage";
 import { SignInPage } from "./pages/SignInPage";
@@ -26,6 +27,9 @@ function routeToPage(route: string) {
   const coffeeBagDetail = route.match(/^\/coffee-bags\/([^/]+)$/);
   if (coffeeBagDetail) return <CoffeeBagDetailPage id={coffeeBagDetail[1]} />;
 
+  const roasterDetail = route.match(/^\/roasters\/([^/]+)$/);
+  if (roasterDetail) return <RoasterCoffeesPage roasterId={roasterDetail[1]} />;
+
   if (route === "/equipment") return <EquipmentPage />;
   if (route === "/equipment/new") return <EquipmentFormPage />;
   const equipmentEdit = route.match(/^\/equipment\/([^/]+)\/edit$/);
@@ -34,6 +38,7 @@ function routeToPage(route: string) {
   if (equipmentDetail) return <EquipmentDetailPage id={equipmentDetail[1]} />;
 
   if (route === "/analytics") return <AnalyticsPage />;
+  if (route === "/community") return <CommunityPage />;
   return <DashboardPage />;
 }
 
@@ -43,7 +48,7 @@ function AuthedApp() {
 
   if (loading) {
     return (
-      <main className="grid min-h-svh place-items-center bg-stone-100 p-4">
+      <main className="app-surface grid min-h-svh place-items-center p-4">
         <LoadingState label="Checking session" />
       </main>
     );

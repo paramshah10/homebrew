@@ -21,11 +21,19 @@ export function SignInPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-stone-100 p-4">
-      <section className="w-full max-w-md rounded-md border border-stone-200 bg-white p-6 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Barista</p>
-        <h1 className="mt-2 text-3xl font-semibold text-stone-950">Sign in</h1>
-        <p className="mt-2 text-sm text-stone-600">Track each brew, then learn what makes your best cups.</p>
+    <main className="app-surface grid min-h-svh place-items-center p-4">
+      <section className="panel w-full max-w-md rounded-lg p-7">
+        <div className="flex items-center gap-3">
+          <span className="grid size-12 place-items-center rounded-lg bg-neutral-950 text-lg font-black text-white">
+            B
+          </span>
+          <div>
+            <p className="text-2xl font-black leading-none text-neutral-950">Barista</p>
+            <p className="mono-label mt-1 text-[0.65rem] text-neutral-500">Brew Analytics</p>
+          </div>
+        </div>
+        <h1 className="mt-8 font-serif text-5xl font-black text-neutral-950">Sign in</h1>
+        <p className="mt-2 text-sm text-neutral-600">Track each brew, then learn what makes your best cups.</p>
 
         <div className="mt-6 flex flex-col gap-4">
           {error ? <ErrorState message={error} /> : null}

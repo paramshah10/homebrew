@@ -59,10 +59,10 @@ export function AnalyticsPage() {
         <h2 className="text-lg font-semibold">Preference summary</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {preferenceSummary.map(([label, stat]) => (
-            <div key={label} className="rounded-md bg-stone-50 p-3">
-              <p className="text-xs uppercase text-stone-500">{label}</p>
+            <div key={label} className="rounded-lg bg-neutral-50 p-3">
+              <p className="mono-label text-[0.65rem] text-neutral-500">{label}</p>
               <p className="mt-1 font-semibold">{stat ? stat.label : "No data"}</p>
-              {stat ? <p className="text-xs text-stone-500">{formatAverage(stat.average)} avg from {plural(stat.count, "log")}</p> : null}
+              {stat ? <p className="text-xs text-neutral-500">{formatAverage(stat.average)} avg from {plural(stat.count, "log")}</p> : null}
             </div>
           ))}
         </div>
@@ -125,7 +125,7 @@ export function AnalyticsPage() {
               <StatList title="Parameter signals" stats={parameterSignals} />
             </div>
           </div>
-          <p className="rounded-md bg-stone-50 p-4 text-sm text-stone-600">
+          <p className="rounded-lg bg-neutral-50 p-4 text-sm text-neutral-600">
             Parameter summary uses the highest-rated matching combinations. It is directional only until sample size grows.
           </p>
         </div>
