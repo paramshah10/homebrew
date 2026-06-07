@@ -1,0 +1,143 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  onSnapshot,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  type DocumentData,
+  type QuerySnapshot,
+} from "firebase/firestore";
+import { db } from "./firebase";
+import { nowIso } from "./dates";
+import type { AppUser, BrewLog, BrewMethod, CoffeeBag, Equipment } from "../types";
+
+export type CoffeeBagInput = Omit<CoffeeBag, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
+export type EquipmentInput = Omit<Equipment, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
+export type BrewLogInput = Omit<BrewLog, "id" | "userId" | "createdAt" | "updatedAt">;
+
+type Subscriber<T> = (items: T[]) => void;
+type ErrorHandler = (error: Error) => void;
+
+function mapSnapshot<T>(snapshot: QuerySnapshot<DocumentData>): T[] {
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as T);
+}
+
+function subscribeCollection<T>(
+  collectionName: string,
+  subscriber: Subscriber<T>,
+  onError?: ErrorHandler,
+  sortField = "createdAt",
+) {
+  return onSnapshot(
+    query(collection(db, collectionName), orderBy(sortField, "desc")),
+    (snapshot) => subscriber(mapSnapshot<T>(snapshot)),
+    onError,
+  );
+}
+
+export async function upsertUserProfile(user: AppUser): Promise<void> {
+  const ref = doc(db, "users", user.id);
+  const existing = await getDoc(ref);
+  await setDoc(
+    ref,
+    existing.exists()
+      ? {
+          displayName: user.displayName,
+          email: user.email,
+        }
+      : user,
+    { merge: true },
+  );
+}
+
+export function subscribeCoffeeBags(subscriber: Subscriber<CoffeeBag>, onError?: ErrorHandler) {
+  return subscribeCollection<CoffeeBag>("coffeeBags", subscriber, onError, "name");
+}
+
+export async function createCoffeeBag(input: CoffeeBagInput, userId: string): Promise<string> {
+  const timestamp = nowIso();
+  const ref = await addDoc(collection(db, "coffeeBags"), {
+    ...input,
+    createdByUserId: userId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  return ref.id;
+}
+
+export async function updateCoffeeBag(id: string, input: CoffeeBagInput): Promise<void> {
+  await updateDoc(doc(db, "coffeeBags", id), {
+    ...input,
+    updatedAt: nowIso(),
+  });
+}
+
+export async function deleteCoffeeBag(id: string): Promise<void> {
+  await deleteDoc(doc(db, "coffeeBags", id));
+}
+
+export function subscribeEquipment(subscriber: Subscriber<Equipment>, onError?: ErrorHandler) {
+  return subscribeCollection<Equipment>("equipment", subscriber, onError, "name");
+}
+
+export async function createEquipment(input: EquipmentInput, userId: string): Promise<string> {
+  const timestamp = nowIso();
+  const ref = await addDoc(collection(db, "equipment"), {
+    ...input,
+    createdByUserId: userId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  return ref.id;
+}
+
+export async function updateEquipment(id: string, input: EquipmentInput): Promise<void> {
+  await updateDoc(doc(db, "equipment", id), {
+    ...input,
+    updatedAt: nowIso(),
+  });
+}
+
+export async function deleteEquipment(id: string): Promise<void> {
+  await deleteDoc(doc(db, "equipment", id));
+}
+
+export function subscribeBrewMethods(subscriber: Subscriber<BrewMethod>, onError?: ErrorHandler) {
+  return subscribeCollection<BrewMethod>("brewMethods", subscriber, onError, "name");
+}
+
+export function subscribeBrewLogsForUser(userId: string, subscriber: Subscriber<BrewLog>, onError?: ErrorHandler) {
+  return onSnapshot(
+    query(collection(db, "brewLogs"), where("userId", "==", userId), orderBy("brewedAt", "desc")),
+    (snapshot) => subscriber(mapSnapshot<BrewLog>(snapshot)),
+    onError,
+  );
+}
+
+export async function createBrewLog(input: BrewLogInput, userId: string): Promise<string> {
+  const timestamp = nowIso();
+  const ref = await addDoc(collection(db, "brewLogs"), {
+    ...input,
+    userId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  return ref.id;
+}
+
+export async function updateBrewLog(id: string, input: BrewLogInput): Promise<void> {
+  await updateDoc(doc(db, "brewLogs", id), {
+    ...input,
+    updatedAt: nowIso(),
+  });
+}
+
+export async function deleteBrewLog(id: string): Promise<void> {
+  await deleteDoc(doc(db, "brewLogs", id));
+}

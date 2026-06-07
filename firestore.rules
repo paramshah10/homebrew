@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function validCoffeeBag(data) {
+      return data.keys().hasOnly([
+          'name',
+          'roasterCompany',
+          'origin',
+          'countryRegion',
+          'roastLevel',
+          'roastDate',
+          'process',
+          'beanType',
+          'tastingNotes',
+          'createdByUserId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.roasterCompany is string
+        && data.roasterCompany.size() > 0
+        && data.origin is string
+        && data.countryRegion is string
+        && data.roastLevel in ['light', 'medium-light', 'medium', 'medium-dark', 'dark']
+        && data.roastDate is string
+        && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'other']
+        && data.beanType in ['arabica', 'robusta', 'blend', 'unknown']
+        && data.tastingNotes is list
+        && data.createdByUserId is string
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function validEquipment(data) {
+      return data.keys().hasOnly([
+          'name',
+          'brand',
+          'model',
+          'equipmentType',
+          'compatibleBrewMethods',
+          'createdByUserId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.brand is string
+        && data.model is string
+        && data.equipmentType is string
+        && data.equipmentType.size() > 0
+        && data.compatibleBrewMethods is list
+        && data.compatibleBrewMethods.size() > 0
+        && data.createdByUserId is string
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function validRating(rating) {
+      return rating is map
+        && rating.keys().hasOnly(['overall', 'acidity', 'bitterness', 'sweetness', 'body', 'aroma', 'aftertaste'])
+        && rating.overall is number
+        && rating.overall >= 1
+        && rating.overall <= 10
+        && (!('acidity' in rating) || (rating.acidity is number && rating.acidity >= 1 && rating.acidity <= 10))
+        && (!('bitterness' in rating) || (rating.bitterness is number && rating.bitterness >= 1 && rating.bitterness <= 10))
+        && (!('sweetness' in rating) || (rating.sweetness is number && rating.sweetness >= 1 && rating.sweetness <= 10))
+        && (!('body' in rating) || (rating.body is number && rating.body >= 1 && rating.body <= 10))
+        && (!('aroma' in rating) || (rating.aroma is number && rating.aroma >= 1 && rating.aroma <= 10))
+        && (!('aftertaste' in rating) || (rating.aftertaste is number && rating.aftertaste >= 1 && rating.aftertaste <= 10));
+    }
+
+    function validCoffeeBagSnapshot(data) {
+      let bag = get(/databases/$(database)/documents/coffeeBags/$(data.coffeeBagId)).data;
+      return data.coffeeBagSnapshot is map
+        && data.coffeeBagSnapshot.keys().hasOnly([
+          'id',
+          'name',
+          'roasterCompany',
+          'origin',
+          'countryRegion',
+          'roastLevel',
+          'process',
+          'beanType'
+        ])
+        && data.coffeeBagSnapshot.id == data.coffeeBagId
+        && data.coffeeBagSnapshot.name == bag.name
+        && data.coffeeBagSnapshot.roasterCompany == bag.roasterCompany
+        && data.coffeeBagSnapshot.origin == bag.origin
+        && data.coffeeBagSnapshot.countryRegion == bag.countryRegion
+        && data.coffeeBagSnapshot.roastLevel == bag.roastLevel
+        && data.coffeeBagSnapshot.process == bag.process
+        && data.coffeeBagSnapshot.beanType == bag.beanType;
+    }
+
+    function validBrewMethodSnapshotAndParams(data) {
+      let method = get(/databases/$(database)/documents/brewMethods/$(data.brewMethodId)).data;
+      return data.brewMethodSnapshot is map
+        && data.brewMethodSnapshot.keys().hasOnly(['id', 'name'])
+        && data.brewMethodSnapshot.id == data.brewMethodId
+        && data.brewMethodSnapshot.name == method.name
+        && method.allowedParameterKeys is list
+        && method.requiredParameterKeys is list
+        && data.brewParameters.keys().hasOnly(method.allowedParameterKeys)
+        && data.brewParameters.keys().hasAll(method.requiredParameterKeys);
+    }
+
+    function validEquipmentAt(data, index) {
+      let item = get(/databases/$(database)/documents/equipment/$(data.equipmentIds[index])).data;
+      return data.equipmentIds[index] is string
+        && item.compatibleBrewMethods is list
+        && data.brewMethodId in item.compatibleBrewMethods
+        && data.equipmentSnapshots[index] is map
+        && data.equipmentSnapshots[index].keys().hasOnly(['id', 'name', 'equipmentType'])
+        && data.equipmentSnapshots[index].id == data.equipmentIds[index]
+        && data.equipmentSnapshots[index].name == item.name
+        && data.equipmentSnapshots[index].equipmentType == item.equipmentType;
+    }
+
+    function validEquipmentSnapshots(data) {
+      return data.equipmentIds.size() <= 8
+        && data.equipmentSnapshots is list
+        && data.equipmentSnapshots.size() == data.equipmentIds.size()
+        && (data.equipmentIds.size() <= 0 || validEquipmentAt(data, 0))
+        && (data.equipmentIds.size() <= 1 || validEquipmentAt(data, 1))
+        && (data.equipmentIds.size() <= 2 || validEquipmentAt(data, 2))
+        && (data.equipmentIds.size() <= 3 || validEquipmentAt(data, 3))
+        && (data.equipmentIds.size() <= 4 || validEquipmentAt(data, 4))
+        && (data.equipmentIds.size() <= 5 || validEquipmentAt(data, 5))
+        && (data.equipmentIds.size() <= 6 || validEquipmentAt(data, 6))
+        && (data.equipmentIds.size() <= 7 || validEquipmentAt(data, 7));
+    }
+
+    function validBrewLog(data) {
+      return data.keys().hasOnly([
+          'userId',
+          'coffeeBagId',
+          'brewMethodId',
+          'equipmentIds',
+          'brewParameters',
+          'rating',
+          'notes',
+          'visibility',
+          'brewedAt',
+          'createdAt',
+          'updatedAt',
+          'coffeeBagSnapshot',
+          'brewMethodSnapshot',
+          'equipmentSnapshots'
+        ])
+        && data.userId == request.auth.uid
+        && data.coffeeBagId is string
+        && data.coffeeBagId.size() > 0
+        && data.brewMethodId is string
+        && data.brewMethodId.size() > 0
+        && data.equipmentIds is list
+        && data.equipmentIds.size() > 0
+        && data.brewParameters is map
+        && data.notes is string
+        && data.visibility in ['private', 'public']
+        && data.brewedAt is string
+        && data.createdAt is string
+        && data.updatedAt is string
+        && validRating(data.rating)
+        && validCoffeeBagSnapshot(data)
+        && validBrewMethodSnapshotAndParams(data)
+        && validEquipmentSnapshots(data);
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    match /coffeeBags/{coffeeBagId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdByUserId == request.auth.uid
+        && validCoffeeBag(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid
+        && request.resource.data.createdByUserId == resource.data.createdByUserId
+        && validCoffeeBag(request.resource.data);
+      allow delete: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid;
+    }
+
+    match /brewMethods/{brewMethodId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /equipment/{equipmentId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdByUserId == request.auth.uid
+        && validEquipment(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid
+        && request.resource.data.createdByUserId == resource.data.createdByUserId
+        && validEquipment(request.resource.data);
+      allow delete: if signedIn()
+        && resource.data.createdByUserId == request.auth.uid;
+    }
+
+    match /brewLogs/{brewLogId} {
+      allow read: if signedIn()
+        && (resource.data.visibility == 'public' || resource.data.userId == request.auth.uid);
+      allow create: if signedIn() && validBrewLog(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && validBrewLog(request.resource.data);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /coffeeBagBrewMethodStats/{statId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

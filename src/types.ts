@@ -1,0 +1,155 @@
+export type RoastLevel = "light" | "medium-light" | "medium" | "medium-dark" | "dark";
+export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "other";
+export type BeanType = "arabica" | "robusta" | "blend" | "unknown";
+export type ParameterType = "number" | "text" | "select";
+export type BrewLogVisibility = "private" | "public";
+
+export interface AppUser {
+  id: string;
+  displayName: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface BrewParameterDefinition {
+  key: string;
+  label: string;
+  type: ParameterType;
+  unit?: string;
+  options?: string[];
+  required: boolean;
+}
+
+export interface BrewMethod {
+  id: string;
+  name: string;
+  allowedParameters: BrewParameterDefinition[];
+  allowedParameterKeys: string[];
+  requiredParameterKeys: string[];
+}
+
+export interface CoffeeBag {
+  id: string;
+  name: string;
+  roasterCompany: string;
+  origin: string;
+  countryRegion: string;
+  roastLevel: RoastLevel;
+  roastDate: string;
+  process: CoffeeProcess;
+  beanType: BeanType;
+  tastingNotes: string[];
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Equipment {
+  id: string;
+  name: string;
+  brand: string;
+  model: string;
+  equipmentType: string;
+  compatibleBrewMethods: string[];
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BrewRating {
+  overall: number;
+  acidity: number;
+  bitterness: number;
+  sweetness: number;
+  body: number;
+  aroma: number;
+  aftertaste: number;
+}
+
+export type BrewParameters = Record<string, string | number>;
+
+export interface CoffeeBagSnapshot {
+  id: string;
+  name: string;
+  roasterCompany: string;
+  origin: string;
+  countryRegion: string;
+  roastLevel: RoastLevel;
+  process: CoffeeProcess;
+  beanType: BeanType;
+}
+
+export interface BrewMethodSnapshot {
+  id: string;
+  name: string;
+}
+
+export interface EquipmentSnapshot {
+  id: string;
+  name: string;
+  equipmentType: string;
+}
+
+export interface BrewLog {
+  id: string;
+  userId: string;
+  coffeeBagId: string;
+  brewMethodId: string;
+  equipmentIds: string[];
+  brewParameters: BrewParameters;
+  rating: BrewRating;
+  notes: string;
+  visibility: BrewLogVisibility;
+  brewedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  coffeeBagSnapshot: CoffeeBagSnapshot;
+  brewMethodSnapshot: BrewMethodSnapshot;
+  equipmentSnapshots: EquipmentSnapshot[];
+}
+
+export interface CoffeeBagBrewMethodStats {
+  id: string;
+  coffeeBagId: string;
+  brewMethodId: string;
+  averageOverallRating: number;
+  averageAcidity: number;
+  averageBitterness: number;
+  averageSweetness: number;
+  averageBody: number;
+  averageAroma: number;
+  averageAftertaste: number;
+  ratingCount: number;
+  updatedAt: string;
+}
+
+export interface AverageStat {
+  id: string;
+  label: string;
+  average: number;
+  count: number;
+}
+
+export interface PersonalAnalytics {
+  totalLogs: number;
+  averageOverall: number | null;
+  averageByCoffeeBag: AverageStat[];
+  averageByBrewMethod: AverageStat[];
+  averageByEquipment: AverageStat[];
+  averageByRoastLevel: AverageStat[];
+  averageByOrigin: AverageStat[];
+  averageByProcess: AverageStat[];
+  averageByRoasterCompany: AverageStat[];
+  averageByBeanType: AverageStat[];
+  mostUsedCoffeeBags: AverageStat[];
+  mostUsedBrewMethods: AverageStat[];
+  mostUsedEquipment: AverageStat[];
+  bestCoffeeBag?: AverageStat;
+  bestBrewMethod?: AverageStat;
+  bestEquipment?: AverageStat;
+  bestRoastLevel?: AverageStat;
+  bestOrigin?: AverageStat;
+  bestProcess?: AverageStat;
+  bestBeanType?: AverageStat;
+  bestRoasterCompany?: AverageStat;
+}
