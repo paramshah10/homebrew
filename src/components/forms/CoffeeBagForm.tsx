@@ -75,7 +75,11 @@ export function CoffeeBagForm({
           />
         </Field>
         <Field label="Origin">
-          <TextInput value={form.origin} onChange={(event) => setForm({ ...form, origin: event.target.value })} />
+          <SelectInput value={form.origin} onChange={(event) => setForm({ ...form, origin: event.target.value })}>
+            <option value="">Select origin type</option>
+            <option value="single">Single</option>
+            <option value="blend">Blend</option>
+          </SelectInput>
         </Field>
         <Field label="Country/region">
           <TextInput

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
-import { ArrowRightIcon, ChartIcon, CupIcon, GridIcon, PlusIcon, SearchIcon, SlidersIcon, TimerIcon } from "../components/ui/Icons";
+import { ArrowRightIcon, ChartIcon, CupIcon, GridIcon, InfoIcon, PlusIcon, SearchIcon, SlidersIcon, TimerIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
 import { CoffeeProductVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
@@ -21,7 +22,7 @@ import {
 import { createCoffeeBag, deleteCoffeeBag, updateCoffeeBag, type CoffeeBagInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
-import type { CoffeeBag } from "../types";
+import type { BrewRating, CoffeeBag } from "../types";
 import { BrewLogMiniList } from "./BrewLogsPage";
 
 type FilterSetter = (filters: CoffeeFilters) => void;
@@ -268,14 +269,12 @@ function CoffeeMetadata({ bag }: { bag: CoffeeBag }) {
   const items = [
     { icon: CupIcon, label: "Quantity", value: bag.quantityGrams ? `${bag.quantityGrams}g` : "Not set" },
     { icon: GridIcon, label: "Roaster", value: bag.roasterCompany },
-    { icon: ChartIcon, label: "Origin", value: bag.origin || "Unknown" },
+    { icon: ChartIcon, label: "Origin Type", value: formatLabel(bag.origin || "unknown") },
     { icon: SearchIcon, label: "Region", value: bag.countryRegion || "Unknown" },
     { icon: TimerIcon, label: "Process", value: formatLabel(bag.process) },
     { icon: SlidersIcon, label: "Roast Level", value: formatLabel(bag.roastLevel) },
-    { icon: CupIcon, label: "Producer", value: bag.producer || "Not listed" },
     { icon: GridIcon, label: "Variety", value: bag.variety || formatLabel(bag.beanType) },
     { icon: ChartIcon, label: "Altitude", value: bag.altitudeMeters ? `${bag.altitudeMeters} meters` : "Not listed" },
-    { icon: TimerIcon, label: "Roast Date", value: bag.roastDate || "Not listed" },
   ];
 
   return (
@@ -291,6 +290,48 @@ function CoffeeMetadata({ bag }: { bag: CoffeeBag }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+const roastOrder = ["light", "medium-light", "medium", "medium-dark", "dark"];
+
+function RoastLevelStrip({ bag }: { bag: CoffeeBag }) {
+  const active = Math.max(1, roastOrder.indexOf(bag.roastLevel) + 1);
+  return (
+    <div className="mt-7 flex flex-wrap items-center gap-6">
+      <div className="flex gap-1.5" aria-label={`${formatLabel(bag.roastLevel)} roast`}>
+        {roastOrder.map((level, index) => (
+          <span key={level} className={`h-3 w-9 ${index < active ? "bg-[#b96f57]" : "bg-neutral-200"}`} />
+        ))}
+      </div>
+      <div className="flex items-center gap-3">
+        <p className="mono-label text-2xl font-black text-neutral-950">{formatLabel(bag.roastLevel)} Roast</p>
+        <InfoIcon className="size-5 text-neutral-950" />
+      </div>
+      <span className="rounded-lg border border-neutral-300 px-5 py-3 text-lg text-neutral-950">
+        {bag.origin === "blend" ? "Blends" : "Single Origin"}
+      </span>
+    </div>
+  );
+}
+
+function BrewRadar({ breakdown }: { breakdown: Record<keyof BrewRating, number | null> }) {
+  const data = (["acidity", "bitterness", "sweetness", "body", "aroma", "aftertaste"] as Array<keyof BrewRating>).map((key) => ({
+    metric: formatLabel(key),
+    score: breakdown[key] ?? 0,
+  }));
+
+  return (
+    <div className="h-80 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <RadarChart data={data} outerRadius="72%">
+          <PolarGrid stroke="#dedede" />
+          <PolarAngleAxis dataKey="metric" tick={{ fill: "#404040", fontSize: 12, fontWeight: 700 }} />
+          <Tooltip formatter={(value) => formatAverage(Number(value))} />
+          <Radar dataKey="score" stroke="#ef4444" fill="#ef4444" fillOpacity={0.2} strokeWidth={2} />
+        </RadarChart>
+      </ResponsiveContainer>
     </div>
   );
 }
@@ -350,6 +391,7 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
             <span className="text-2xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
             <span className="text-lg text-neutral-700">{plural(logs.length, "review")}</span>
           </div>
+          <RoastLevelStrip bag={bag} />
           <p className="mt-8 text-3xl font-black text-neutral-950">{avg ? `${formatAverage(avg)} personal avg` : "No personal rating yet"}</p>
           <p className="mt-9 mono-label text-lg text-neutral-700">{summary.profile}</p>
           <p className="mt-7 max-w-4xl text-xl leading-relaxed text-neutral-700">
@@ -380,18 +422,13 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
       <section className="grid gap-8 xl:grid-cols-[0.8fr_1.2fr]">
         <Panel>
           <h2 className="font-serif text-3xl font-black text-neutral-950">Brew Details</h2>
-          <div className="mt-6 space-y-4">
-            {Object.entries(breakdown).map(([key, value]) => (
-              <div key={key} className="flex items-center justify-between border-b border-neutral-100 pb-3 last:border-b-0">
-                <p className="mono-label text-sm text-neutral-500">{key}</p>
-                <p className="text-lg font-black text-neutral-950">{formatAverage(value)}</p>
-              </div>
-            ))}
+          <div className="mt-6">
+            {avg ? <BrewRadar breakdown={breakdown} /> : <EmptyState title="No personal brew ratings yet" body="Save a brew log to see this coffee's rating shape." />}
           </div>
         </Panel>
         <div className="grid gap-6">
           <Grid>
-            <StatBlock label="Personal average" value={formatAverage(avg)} detail={plural(logs.length, "log")} />
+            {avg ? <StatBlock label="Personal average" value={formatAverage(avg)} detail={plural(logs.length, "log")} /> : null}
             <StatBlock label="Best method" value={bestMethods[0]?.label ?? "No data"} detail={bestMethods[0] ? `${formatAverage(bestMethods[0].average)} avg` : undefined} />
             <StatBlock label="Roast/process" value={formatLabel(bag.roastLevel)} detail={formatLabel(bag.process)} />
             <StatBlock label="Bean/origin" value={formatLabel(bag.beanType)} detail={bag.countryRegion || bag.origin} />
