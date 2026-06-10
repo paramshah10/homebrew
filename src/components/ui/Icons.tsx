@@ -160,12 +160,3 @@ export function ArrowRightIcon(props: IconProps) {
     </Svg>
   );
 }
-
-export function InfoIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle {...stroke} cx="12" cy="12" r="9" />
-      <path {...stroke} d="M12 11v5M12 8h.01" />
-    </Svg>
-  );
-}

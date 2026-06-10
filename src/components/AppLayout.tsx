@@ -54,8 +54,8 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
 				ease={20}
 				className="absolute inset-0"
 			/>
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur">
-        <div className="flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-5 py-3 backdrop-blur md:px-8 lg:px-10">
+        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3">
           <button className="flex items-center gap-3 text-left" onClick={() => navigate("/dashboard")}>
             <span className="grid size-10 place-items-center rounded-lg border border-neutral-200 bg-white p-1.5">
               <img src="/barista-logo.svg" alt="Barista" className="size-full object-contain" />
@@ -71,7 +71,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
         </div>
       </header>
 
-      <main className="flex min-w-0 flex-col gap-12 px-5 pb-36 pt-8 md:px-16 lg:px-24 lg:py-16 lg:pb-40 xl:px-28 2xl:px-36">
+      <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-12 px-5 pb-36 pt-8 md:px-8 lg:px-10 lg:py-16 lg:pb-40 xl:px-8 2xl:px-0">
         {error ? <ErrorState message={error} /> : null}
         {loading ? <LoadingState label="Syncing Firestore data" /> : children}
       </main>

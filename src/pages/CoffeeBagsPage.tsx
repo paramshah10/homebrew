@@ -2,14 +2,14 @@ import { useMemo, useState, type ReactNode } from "react";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
-import { ArrowRightIcon, ChartIcon, GlobeIcon, InfoIcon, PlusIcon, RoasterIcon, SlidersIcon, TimerIcon, VarietyIcon } from "../components/ui/Icons";
-import { Grid, PageHeader, Panel } from "../components/ui/Page";
+import { ArrowRightIcon, ChartIcon, GlobeIcon, PlusIcon, RoasterIcon, SlidersIcon, TimerIcon, VarietyIcon } from "../components/ui/Icons";
+import { PageHeader, Panel } from "../components/ui/Page";
 import { CoffeeBagVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
-import { StatBlock, StatList } from "../components/ui/StatBlock";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { averageBy, averageRating, ratingBreakdown } from "../lib/analytics";
+import { displayDate } from "../lib/dates";
 import {
   coffeeFilterOptions,
   coffeeMatchesFilters,
@@ -22,8 +22,7 @@ import {
 import { addCoffeeBagToUser, createCoffeeBag, updateCoffeeBag, updateUserCoffeeBagStatus, type CoffeeBagInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
-import type { BrewRating, CoffeeBag } from "../types";
-import { BrewLogMiniList } from "./BrewLogsPage";
+import type { BrewLog, BrewRating, CoffeeBag } from "../types";
 
 type FilterSetter = (filters: CoffeeFilters) => void;
 
@@ -337,7 +336,7 @@ function CoffeeMetadata({ bag }: { bag: CoffeeBag }) {
   ];
 
   return (
-    <div className="grid gap-x-8 gap-y-5 border-y border-neutral-200 py-8 md:grid-cols-2 xl:grid-cols-5">
+    <div className="mt-14 grid gap-x-8 gap-y-5 border-y border-neutral-200 py-8 md:mt-20 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       {items.map((item) => {
         const Icon = item.icon;
         return (
@@ -366,7 +365,6 @@ function RoastLevelStrip({ bag }: { bag: CoffeeBag }) {
       </div>
       <div className="flex items-center gap-2">
         <p className="mono-label text-base font-black text-neutral-950">{formatLabel(bag.roastLevel)} Roast</p>
-        <InfoIcon className="size-4 text-neutral-950" />
       </div>
       <span className="rounded-lg border border-neutral-300 px-4 py-2 text-sm text-neutral-950">
         {bag.origin === "blend" ? "Blends" : "Single Origin"}
@@ -382,7 +380,7 @@ function BrewRadar({ breakdown }: { breakdown: Record<keyof BrewRating, number |
   }));
 
   return (
-    <div className="h-80 w-full">
+    <div className="h-72 w-full sm:h-80">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart data={data} outerRadius="72%">
           <PolarGrid stroke="#dedede" />
@@ -391,6 +389,76 @@ function BrewRadar({ breakdown }: { breakdown: Record<keyof BrewRating, number |
           <Radar dataKey="score" stroke="#ef4444" fill="#ef4444" fillOpacity={0.2} strokeWidth={2} />
         </RadarChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+function CoffeeDetailSection({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+  return (
+    <section className="mx-auto w-full max-w-[1280px] border-t border-neutral-200 pt-12 md:pt-16">
+      <div>
+        <p className="mono-label text-xs font-black text-neutral-500">{eyebrow}</p>
+        <h2 className="mt-3 font-serif text-3xl font-black leading-tight text-neutral-950 md:text-4xl">{title}</h2>
+      </div>
+      <div className="mt-8">{children}</div>
+    </section>
+  );
+}
+
+function CoffeeDetailStats({
+  rows,
+}: {
+  rows: Array<{ label: string; value: string; detail?: string }>;
+}) {
+  return (
+    <div className="grid border-y border-neutral-200 md:grid-cols-2 xl:grid-cols-4">
+      {rows.map((row) => (
+        <div key={row.label} className="border-b border-neutral-200 py-5 last:border-b-0 md:border-r md:px-5 md:first:pl-0 md:last:border-r-0 xl:border-b-0">
+          <p className="mono-label text-[0.7rem] font-black text-neutral-500">{row.label}</p>
+          <p className="mt-2 truncate text-xl font-black text-neutral-950 md:text-2xl">{row.value}</p>
+          {row.detail ? <p className="mt-1 truncate text-sm text-neutral-500">{row.detail}</p> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BrewMethodRankList({ stats }: { stats: Array<{ id: string; label: string; average: number; count: number }> }) {
+  if (stats.length === 0) return <p className="border-y border-neutral-200 py-5 text-sm text-neutral-500">No method data yet.</p>;
+
+  return (
+    <div className="divide-y divide-neutral-200 border-y border-neutral-200">
+      {stats.slice(0, 5).map((stat) => (
+        <div key={stat.id} className="grid gap-2 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div>
+            <p className="font-black text-neutral-950">{stat.label}</p>
+            <p className="mono-label mt-1 text-[0.68rem] text-neutral-500">{plural(stat.count, "log")}</p>
+          </div>
+          <p className="text-lg font-black text-red-500">{formatAverage(stat.average)}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CoffeeBrewLogList({ logs, emptyTitle }: { logs: BrewLog[]; emptyTitle: string }) {
+  if (logs.length === 0) return <EmptyState title={emptyTitle} />;
+
+  return (
+    <div className="divide-y divide-neutral-200 border-y border-neutral-200">
+      {logs.map((log) => (
+        <button
+          key={log.id}
+          className="grid w-full gap-3 py-4 text-left transition hover:bg-neutral-50 sm:grid-cols-[1fr_auto] sm:items-center sm:px-3"
+          onClick={() => navigate(`/brew-logs/${log.id}`)}
+        >
+          <span className="min-w-0">
+            <span className="block truncate font-black text-neutral-950">{log.coffeeBagSnapshot.name}</span>
+            <span className="mt-1 block text-sm text-neutral-500">{log.brewMethodSnapshot.name} / {displayDate(log.brewedAt)}</span>
+          </span>
+          <span className="text-lg font-black text-red-500">{formatAverage(log.rating.overall)}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -430,91 +498,97 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
 
   return (
     <>
-      <div className="text-sm font-bold text-neutral-600">
-        <button onClick={() => navigate("/dashboard")}>Home</button>
-        <span> / </span>
-        <button onClick={() => navigate("/coffee-bags")}>All Coffee</button>
-        <span> / </span>
-        <span className="text-neutral-950">{bag.name}</span>
+      <div className="mx-auto w-full max-w-[1280px]">
+        <div className="text-sm font-semibold text-neutral-600">
+          <button onClick={() => navigate("/dashboard")}>Home</button>
+          <span> / </span>
+          <button onClick={() => navigate("/coffee-bags")}>All Coffee</button>
+          <span> / </span>
+          <span className="font-black text-neutral-950">{bag.name}</span>
+        </div>
+
+        <section className="mt-16 grid items-start gap-10 sm:mt-20 lg:mt-24 lg:grid-cols-[minmax(32rem,0.95fr)_minmax(22rem,0.58fr)] xl:gap-16">
+          <div>
+            <CoffeeBagVisual bag={bag} size="large" />
+          </div>
+
+          <div className="max-w-[32rem] pt-1 lg:max-w-[27rem]">
+            <button className="mono-label text-xs font-black text-neutral-700" onClick={() => navigate(`/roasters/${roasterKey(bag.roasterCompany)}`)}>
+              {bag.roasterCompany}
+            </button>
+            <h1 className="mt-6 font-serif text-4xl font-black leading-[0.98] text-neutral-950 sm:text-5xl md:text-[3.45rem]">{bag.name}</h1>
+            <div className="mt-6 flex items-center gap-3">
+              <span className="text-xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
+              <span className="text-base text-neutral-700">{plural(logs.length, "review")}</span>
+            </div>
+            <RoastLevelStrip bag={bag} />
+            {avg ? <p className="mt-7 text-2xl font-black text-neutral-950">{formatAverage(avg)} personal avg</p> : null}
+            <p className="mt-8 text-base font-black text-neutral-950">{formatLabel(bag.beanType)}</p>
+            <p className="mt-5 max-w-[26rem] text-base leading-7 text-neutral-700">
+              {bag.description || summary.details}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {bag.tastingNotes.map((note) => (
+                <span className="chip" key={note}>
+                  {formatLabel(note)}
+                </span>
+              ))}
+            </div>
+            {canEdit ? (
+              <div className="mt-10 flex flex-wrap gap-3">
+                <Button variant="secondary" onClick={() => navigate(`/coffee-bags/${bag.id}/edit`)}>
+                  Edit
+                </Button>
+              </div>
+            ) : null}
+            <div className="mt-4 flex flex-wrap gap-3">
+              {!userLink ? (
+                <Button onClick={addToMine}>Add to My Coffee</Button>
+              ) : userLink.status === "current" ? (
+                <Button variant="outline" onClick={moveToPast}>Move to Brewed Past</Button>
+              ) : (
+                <Button variant="outline" onClick={moveToCurrent}>Brew Again</Button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <CoffeeMetadata bag={bag} />
       </div>
 
-      <section className="grid gap-12 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)]">
-        <div>
-          <CoffeeBagVisual bag={bag} size="large" />
-        </div>
-
-        <div className="pt-3">
-          <button className="mono-label text-sm font-black text-neutral-700" onClick={() => navigate(`/roasters/${roasterKey(bag.roasterCompany)}`)}>
-            {bag.roasterCompany}
-          </button>
-          <h1 className="mt-7 font-serif text-5xl font-black leading-none text-neutral-950">{bag.name}</h1>
-          <div className="mt-6 flex items-center gap-3">
-            <span className="text-xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
-            <span className="text-base text-neutral-700">{plural(logs.length, "review")}</span>
-          </div>
-          <RoastLevelStrip bag={bag} />
-          <p className="mt-7 text-xl font-black text-neutral-950">{avg ? `${formatAverage(avg)} personal avg` : "No personal rating yet"}</p>
-          <p className="mt-7 max-w-4xl text-base leading-relaxed text-neutral-700">
-            {bag.description || summary.details}
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            {bag.tastingNotes.map((note) => (
-              <span className="chip" key={note}>
-                {formatLabel(note)}
-              </span>
-            ))}
-          </div>
-          {canEdit ? (
-            <div className="mt-10 flex flex-wrap gap-3">
-              <Button variant="secondary" onClick={() => navigate(`/coffee-bags/${bag.id}/edit`)}>
-                Edit
-              </Button>
-            </div>
-          ) : null}
-          <div className="mt-4 flex flex-wrap gap-3">
-            {!userLink ? (
-              <Button onClick={addToMine}>Add to My Coffee</Button>
-            ) : userLink.status === "current" ? (
-              <Button variant="outline" onClick={moveToPast}>Move to Brewed Past</Button>
-            ) : (
-              <Button variant="outline" onClick={moveToCurrent}>Brew Again</Button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <CoffeeMetadata bag={bag} />
-
-      <section className="grid gap-8 xl:grid-cols-[0.8fr_1.2fr]">
-        <Panel>
-          <h2 className="font-serif text-3xl font-black text-neutral-950">Brew Details</h2>
-          <div className="mt-6">
+      <CoffeeDetailSection eyebrow="Your brewing" title="Brew Details">
+        <div className="grid gap-8 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1fr)]">
+          <div className="cool-media rounded-lg p-4 sm:p-6">
             {avg ? <BrewRadar breakdown={breakdown} /> : <EmptyState title="No personal brew ratings yet" body="Save a brew log to see this coffee's rating shape." />}
           </div>
-        </Panel>
-        <div className="grid gap-6">
-          <Grid>
-            {avg ? <StatBlock label="Personal average" value={formatAverage(avg)} detail={plural(logs.length, "log")} /> : null}
-            <StatBlock label="Best method" value={bestMethods[0]?.label ?? "No data"} detail={bestMethods[0] ? `${formatAverage(bestMethods[0].average)} avg` : undefined} />
-            <StatBlock label="Roast/process" value={formatLabel(bag.roastLevel)} detail={formatLabel(bag.process)} />
-            <StatBlock label="Bean/origin" value={formatLabel(bag.beanType)} detail={bag.countryRegion || bag.origin} />
-          </Grid>
-          <StatList title="Best brew methods for this coffee" stats={bestMethods} />
+          <div className="grid content-start gap-8">
+            <CoffeeDetailStats
+              rows={[
+                ...(avg ? [{ label: "Personal average", value: formatAverage(avg), detail: plural(logs.length, "log") }] : []),
+                { label: "Best method", value: bestMethods[0]?.label ?? "No data", detail: bestMethods[0] ? `${formatAverage(bestMethods[0].average)} avg` : undefined },
+                { label: "Roast/process", value: formatLabel(bag.roastLevel), detail: formatLabel(bag.process) },
+                { label: "Bean/origin", value: formatLabel(bag.beanType), detail: bag.countryRegion || bag.origin },
+              ]}
+            />
+            <div>
+              <h3 className="mb-3 text-base font-black text-neutral-950">Best brew methods for this coffee</h3>
+              <BrewMethodRankList stats={bestMethods} />
+            </div>
+          </div>
         </div>
-      </section>
+      </CoffeeDetailSection>
 
-      <Panel>
-        <h2 className="font-serif text-3xl font-black text-neutral-950">Brew Logs</h2>
-        <div className="mt-4">
-          {logs.length > 0 ? <BrewLogMiniList logs={logs} /> : <EmptyState title="No personal logs for this coffee yet" />}
+      <CoffeeDetailSection eyebrow="History" title="Brew Logs">
+        <div>
+          <CoffeeBrewLogList logs={logs} emptyTitle="No personal logs for this coffee yet" />
         </div>
-      </Panel>
-      <Panel>
-        <h2 className="font-serif text-3xl font-black text-neutral-950">Best Rated Brew Logs</h2>
-        <div className="mt-4">
-          {topLogs.length > 0 ? <BrewLogMiniList logs={topLogs} /> : <EmptyState title="No top logs yet" />}
+      </CoffeeDetailSection>
+
+      <CoffeeDetailSection eyebrow="Highlights" title="Best Rated">
+        <div>
+          <CoffeeBrewLogList logs={topLogs} emptyTitle="No top logs yet" />
         </div>
-      </Panel>
+      </CoffeeDetailSection>
     </>
   );
 }

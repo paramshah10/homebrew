@@ -16,9 +16,9 @@ export function CoffeeProductVisual({ bag, size = "default" }: { bag: CoffeeBag;
   const style = { "--label-tone": labelTone(bag) } as CSSProperties;
 
   return (
-    <div className={`cool-media relative grid place-items-center overflow-hidden rounded-lg ${large ? "min-h-[38rem]" : thumb ? "min-h-24" : "min-h-[24rem]"}`}>
+    <div className={`cool-media relative grid place-items-center overflow-hidden rounded-lg ${large ? "min-h-[26rem] sm:min-h-[33rem] lg:min-h-[39rem]" : thumb ? "min-h-24" : "min-h-[24rem]"}`}>
       <div
-        className={`relative rounded-md border border-neutral-200 bg-white ${large ? "h-[30rem] w-64" : thumb ? "h-20 w-12" : "h-72 w-40"}`}
+        className={`relative rounded-md border border-neutral-200 bg-white ${large ? "h-[21rem] w-44 sm:h-[27rem] sm:w-56 lg:h-[31rem] lg:w-64" : thumb ? "h-20 w-12" : "h-72 w-40"}`}
         style={style}
       >
         <div className={`absolute left-1/2 -translate-x-1/2 rounded-sm border border-neutral-950/30 bg-[var(--label-tone)] text-center ${thumb ? "top-1 h-6 w-6 p-0" : "top-5 h-24 w-24 p-2"}`}>
@@ -53,8 +53,8 @@ function ImageVisual({
   const thumb = size === "thumb";
 
   return (
-    <div className={`cool-media relative overflow-hidden rounded-lg ${large ? "min-h-[38rem]" : thumb ? "size-24" : "min-h-[24rem]"}`}>
-      <img src={src} alt={alt} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+    <div className={`cool-media relative overflow-hidden rounded-lg ${large ? "min-h-[26rem] sm:min-h-[33rem] lg:min-h-[39rem]" : thumb ? "size-24" : "min-h-[24rem]"}`}>
+      <img src={src} alt={alt} className={`absolute inset-0 h-full w-full ${large ? "object-contain p-8 sm:p-12 md:p-16" : "object-cover"}`} loading="lazy" />
     </div>
   );
 }

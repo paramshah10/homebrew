@@ -89,7 +89,7 @@ export function EquipmentForm({
             ))}
           </SelectInput>
         </Field>
-        <Field label="Picture" hint="Optional image stored in Firebase Storage">
+        <Field label="Picture">
           <input
             className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 outline-none transition file:mr-3 file:rounded-md file:border-0 file:bg-neutral-950 file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-white focus:border-neutral-950 focus:ring-4 focus:ring-neutral-100"
             type="file"
