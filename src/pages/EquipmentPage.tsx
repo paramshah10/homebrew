@@ -2,6 +2,7 @@ import { EquipmentForm } from "../components/forms/EquipmentForm";
 import { Button } from "../components/ui/Button";
 import { EditIcon, PlusIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
+import { EquipmentVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
 import { StatBlock, StatList } from "../components/ui/StatBlock";
 import { useAuth } from "../context/AuthContext";
@@ -42,21 +43,14 @@ export function EquipmentPage() {
         <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
           {featured ? (
             <button
-              className="panel cool-media group relative min-h-[34rem] overflow-hidden rounded-lg p-7 text-left transition duration-200 hover:-translate-y-0.5 hover:border-neutral-950"
+              className="panel group relative overflow-hidden rounded-lg p-0 text-left transition duration-200 hover:-translate-y-0.5 hover:border-neutral-950"
               onClick={() => navigate(`/equipment/${featured.id}`)}
             >
-              <span className="chip absolute left-7 top-7 bg-white/82">{featured.equipmentType}</span>
-              <span className="absolute right-7 top-7 grid size-14 place-items-center rounded-full bg-white/70 text-neutral-600">•••</span>
-              <div className="absolute inset-x-24 top-24 h-72 rounded-lg border border-white/80 bg-white/38" />
-              <div className="absolute inset-x-20 top-56 h-24 rounded-lg bg-white/45" />
-              <div className="absolute bottom-7 left-7 right-7">
-                <h2 className="text-4xl font-black text-neutral-950">{featured.name}</h2>
-                <p className="mt-3 max-w-2xl text-xl leading-relaxed text-neutral-700">
-                  {[featured.brand, featured.model].filter(Boolean).join(" ") || "Configured for precise brew tracking."}
-                </p>
-                <div className="mt-5 flex flex-wrap gap-2">
+              <EquipmentVisual equipment={featured} size="large" />
+              <div className="p-7">
+                <div className="flex flex-wrap gap-2">
                   <span className="chip bg-neutral-100 text-neutral-950">{plural(brewLogs.filter((log) => log.equipmentIds.includes(featured.id)).length, "log")}</span>
-                  <span className="chip bg-white/82">
+                  <span className="chip">
                     {brewMethods.filter((method) => featured.compatibleBrewMethods.includes(method.id))[0]?.name ?? "Compatible"}
                   </span>
                 </div>
@@ -73,9 +67,7 @@ export function EquipmentPage() {
                   className="panel group flex min-h-44 gap-5 rounded-lg p-6 text-left transition duration-200 hover:-translate-y-0.5 hover:border-neutral-950"
                   onClick={() => navigate(`/equipment/${item.id}`)}
                 >
-                  <div className="cool-media grid size-20 shrink-0 place-items-center rounded-lg">
-                    <span className="mono-label text-neutral-950">{item.equipmentType.slice(0, 2)}</span>
-                  </div>
+                  <EquipmentVisual equipment={item} size="thumb" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
                       <p className="mono-label text-[0.7rem] font-bold text-neutral-950">{item.equipmentType}</p>
@@ -106,6 +98,9 @@ export function EquipmentPage() {
               return (
                 <div key={item.id} className="rounded-lg border border-neutral-200 bg-white p-4">
                   <p className="mono-label text-[0.7rem] font-bold text-neutral-500">{item.equipmentType}</p>
+                  <div className="my-4">
+                    <EquipmentVisual equipment={item} size="thumb" />
+                  </div>
                   <h3 className="mt-2 text-lg font-black text-neutral-950">{item.name}</h3>
                   <p className="mt-1 text-sm text-neutral-600">{[item.brand, item.model].filter(Boolean).join(" ") || methods.join(", ")}</p>
                   <Button className="mt-4 w-full" variant="secondary" onClick={() => addToMine(item.id)}>
@@ -189,6 +184,9 @@ export function EquipmentDetailPage({ id }: { id: string }) {
         </Button>
       </div>
       <Grid>
+        <div className="md:col-span-2 lg:col-span-4">
+          <EquipmentVisual equipment={item} />
+        </div>
         <StatBlock label="Personal average" value={formatAverage(averageRating(logs))} detail={plural(logs.length, "log")} />
         <StatBlock label="Best coffee" value={bestCoffeeBags[0]?.label ?? "No data"} detail={bestCoffeeBags[0] ? `${formatAverage(bestCoffeeBags[0].average)} avg` : undefined} />
         <StatBlock label="Best method" value={bestBrewMethods[0]?.label ?? "No data"} detail={bestBrewMethods[0] ? `${formatAverage(bestBrewMethods[0].average)} avg` : undefined} />

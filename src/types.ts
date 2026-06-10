@@ -44,6 +44,7 @@ export interface CoffeeBag {
   process: CoffeeProcess;
   beanType: BeanType;
   tastingNotes: string[];
+  imageUrl?: string;
   producer?: string;
   variety?: string;
   altitudeMeters?: number;
@@ -74,6 +75,7 @@ export interface Equipment {
   brand: string;
   model: string;
   equipmentType: string;
+  imageUrl?: string;
   compatibleBrewMethods: string[];
   createdByUserId: string;
   createdAt: string;

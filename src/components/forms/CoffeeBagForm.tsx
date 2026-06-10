@@ -130,6 +130,13 @@ export function CoffeeBagForm({
             ))}
           </SelectInput>
         </Field>
+        <Field label="Picture URL" hint="Optional image URL for this coffee bag">
+          <TextInput
+            type="url"
+            value={form.imageUrl ?? ""}
+            onChange={(event) => setForm({ ...form, imageUrl: event.target.value })}
+          />
+        </Field>
       </div>
       <Field label="Tasting notes" hint="Comma-separated, e.g. jasmine, peach, caramel">
         <TextArea value={notes} onChange={(event) => setNotes(event.target.value)} />

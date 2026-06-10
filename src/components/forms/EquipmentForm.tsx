@@ -86,6 +86,13 @@ export function EquipmentForm({
             ))}
           </SelectInput>
         </Field>
+        <Field label="Picture URL" hint="Optional image URL for this equipment">
+          <TextInput
+            type="url"
+            value={form.imageUrl ?? ""}
+            onChange={(event) => setForm({ ...form, imageUrl: event.target.value })}
+          />
+        </Field>
       </div>
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-bold text-neutral-800">Compatible brew methods *</legend>

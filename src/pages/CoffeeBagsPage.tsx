@@ -4,7 +4,7 @@ import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
 import { ArrowRightIcon, ChartIcon, CupIcon, GridIcon, InfoIcon, PlusIcon, SearchIcon, SlidersIcon, TimerIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
-import { CoffeeProductVisual } from "../components/ui/ProductVisual";
+import { CoffeeBagVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
 import { StatBlock, StatList } from "../components/ui/StatBlock";
 import { useAuth } from "../context/AuthContext";
@@ -134,7 +134,7 @@ function CoffeeCatalogCard({ bag, logCount, action }: { bag: CoffeeBag; logCount
     <article className="group text-left">
       <button className="block w-full text-left" onClick={() => navigate(`/coffee-bags/${bag.id}`)}>
         <div className="relative">
-          <CoffeeProductVisual bag={bag} />
+          <CoffeeBagVisual bag={bag} />
           {logCount > 2 ? (
             <span className="absolute left-4 top-4 rounded-lg bg-neutral-100 px-4 py-2 text-sm font-bold text-neutral-950">Top Logged</span>
           ) : null}
@@ -457,13 +457,13 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
 
       <section className="grid gap-12 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)]">
         <div>
-          <CoffeeProductVisual bag={bag} size="large" />
+          <CoffeeBagVisual bag={bag} size="large" />
           <div className="mt-5 flex gap-4">
             <button className="cool-media grid size-24 place-items-center rounded-lg">
-              <CoffeeProductVisual bag={bag} size="thumb" />
+              <CoffeeBagVisual bag={bag} size="thumb" />
             </button>
             <button className="cool-media grid size-24 place-items-center rounded-lg">
-              <CoffeeProductVisual bag={bag} size="thumb" />
+              <CoffeeBagVisual bag={bag} size="thumb" />
             </button>
           </div>
         </div>
