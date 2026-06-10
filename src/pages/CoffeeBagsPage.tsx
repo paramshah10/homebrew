@@ -409,7 +409,7 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
               <Button variant="secondary" onClick={() => navigate(`/coffee-bags/${bag.id}/edit`)}>
                 Edit
               </Button>
-              <Button variant="danger" onClick={remove}>
+              <Button variant="destructive" onClick={remove}>
                 Delete
               </Button>
             </div>

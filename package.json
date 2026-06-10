@@ -10,6 +10,8 @@
     "seed:brew-methods": "tsx scripts/seed-brew-methods.ts"
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.2.5",
+    "class-variance-authority": "^0.7.1",
     "firebase": "^12.0.0",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.17.0",

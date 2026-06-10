@@ -9,7 +9,7 @@ import { CoffeeBagDetailPage, CoffeeBagFormPage, CoffeeBagsPage, RoasterCoffeesP
 import { CommunityPage } from "./pages/CommunityPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EquipmentDetailPage, EquipmentFormPage, EquipmentPage } from "./pages/EquipmentPage";
-import { SignInPage } from "./pages/SignInPage";
+import { SignInPage } from "./pages/AuthPage";
 
 function routeToPage(route: string) {
   if (route === "/" || route === "/dashboard") return <DashboardPage />;

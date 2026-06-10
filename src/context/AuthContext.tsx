@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, Dispatch, SetStateAction, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
@@ -19,6 +19,7 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   error: string | null;
+  setError: Dispatch<SetStateAction<string | null>>
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string) => Promise<void>;
@@ -53,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       error,
+      setError,
       async signInWithGoogle() {
         setError(null);
         try {
