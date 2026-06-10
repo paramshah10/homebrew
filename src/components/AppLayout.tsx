@@ -7,6 +7,7 @@ import { Button } from "./ui/Button";
 import { PlusIcon } from "./ui/Icons";
 import { ExpandableTabs, type TabItem } from "./ui/expandable-tabs";
 import { ErrorState, LoadingState } from "./ui/Status";
+import { Particles } from "./ui/Particles";
 
 type NavItem =
   | { path: string; label: string; icon: LucideIcon; action?: never; type?: never }
@@ -46,6 +47,12 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
 
   return (
     <div className="app-surface min-h-svh text-neutral-950">
+      <Particles
+				color="#666666"
+				quantity={500}
+				ease={20}
+				className="absolute inset-0"
+			/>
       <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <button className="flex items-center gap-3 text-left" onClick={() => navigate("/dashboard")}>
