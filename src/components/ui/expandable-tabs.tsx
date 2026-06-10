@@ -87,7 +87,6 @@ export function ExpandableTabs({
           return <Separator key={`separator-${index}`} />;
         }
 
-        const Icon = tab.icon;
         return (
           <motion.button
             key={tab.title}
@@ -98,13 +97,13 @@ export function ExpandableTabs({
             onClick={() => handleSelect(index)}
             transition={transition}
             className={cn(
-              "relative flex items-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-300",
+              "relative flex items-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-300 truncate overflow-hidden",
               selected === index
                 ? cn("bg-muted", activeColor)
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
-            <Icon size={20} />
+            <tab.icon size={20} />
             <AnimatePresence initial={false}>
               {selected === index && (
                 <motion.span
