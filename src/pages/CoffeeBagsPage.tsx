@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
-import { ArrowRightIcon, ChartIcon, CupIcon, GridIcon, InfoIcon, PlusIcon, SearchIcon, SlidersIcon, TimerIcon } from "../components/ui/Icons";
+import { ArrowRightIcon, ChartIcon, GlobeIcon, InfoIcon, PlusIcon, RoasterIcon, SlidersIcon, TimerIcon, VarietyIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
 import { CoffeeBagVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
@@ -328,14 +328,12 @@ export function CoffeeBagFormPage({ id }: { id?: string }) {
 
 function CoffeeMetadata({ bag }: { bag: CoffeeBag }) {
   const items = [
-    { icon: CupIcon, label: "Quantity", value: bag.quantityGrams ? `${bag.quantityGrams}g` : "Not set" },
-    { icon: GridIcon, label: "Roaster", value: bag.roasterCompany },
+    { icon: RoasterIcon, label: "Roaster", value: bag.roasterCompany },
     { icon: ChartIcon, label: "Origin Type", value: formatLabel(bag.origin || "unknown") },
-    { icon: SearchIcon, label: "Region", value: bag.countryRegion || "Unknown" },
+    { icon: GlobeIcon, label: "Region", value: bag.countryRegion || "Unknown" },
     { icon: TimerIcon, label: "Process", value: formatLabel(bag.process) },
     { icon: SlidersIcon, label: "Roast Level", value: formatLabel(bag.roastLevel) },
-    { icon: GridIcon, label: "Variety", value: bag.variety || formatLabel(bag.beanType) },
-    { icon: ChartIcon, label: "Altitude", value: bag.altitudeMeters ? `${bag.altitudeMeters} meters` : "Not listed" },
+    { icon: VarietyIcon, label: "Variety", value: bag.variety || formatLabel(bag.beanType) },
   ];
 
   return (
@@ -360,17 +358,17 @@ const roastOrder = ["light", "medium-light", "medium", "medium-dark", "dark"];
 function RoastLevelStrip({ bag }: { bag: CoffeeBag }) {
   const active = Math.max(1, roastOrder.indexOf(bag.roastLevel) + 1);
   return (
-    <div className="mt-7 flex flex-wrap items-center gap-6">
+    <div className="mt-6 flex flex-wrap items-center gap-4">
       <div className="flex gap-1.5" aria-label={`${formatLabel(bag.roastLevel)} roast`}>
         {roastOrder.map((level, index) => (
-          <span key={level} className={`h-3 w-9 ${index < active ? "bg-[#b96f57]" : "bg-neutral-200"}`} />
+          <span key={level} className={`h-2.5 w-8 ${index < active ? "bg-[#b96f57]" : "bg-neutral-200"}`} />
         ))}
       </div>
-      <div className="flex items-center gap-3">
-        <p className="mono-label text-2xl font-black text-neutral-950">{formatLabel(bag.roastLevel)} Roast</p>
-        <InfoIcon className="size-5 text-neutral-950" />
+      <div className="flex items-center gap-2">
+        <p className="mono-label text-base font-black text-neutral-950">{formatLabel(bag.roastLevel)} Roast</p>
+        <InfoIcon className="size-4 text-neutral-950" />
       </div>
-      <span className="rounded-lg border border-neutral-300 px-5 py-3 text-lg text-neutral-950">
+      <span className="rounded-lg border border-neutral-300 px-4 py-2 text-sm text-neutral-950">
         {bag.origin === "blend" ? "Blends" : "Single Origin"}
       </span>
     </div>
@@ -443,32 +441,23 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
       <section className="grid gap-12 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)]">
         <div>
           <CoffeeBagVisual bag={bag} size="large" />
-          <div className="mt-5 flex gap-4">
-            <button className="cool-media grid size-24 place-items-center rounded-lg">
-              <CoffeeBagVisual bag={bag} size="thumb" />
-            </button>
-            <button className="cool-media grid size-24 place-items-center rounded-lg">
-              <CoffeeBagVisual bag={bag} size="thumb" />
-            </button>
-          </div>
         </div>
 
         <div className="pt-3">
           <button className="mono-label text-sm font-black text-neutral-700" onClick={() => navigate(`/roasters/${roasterKey(bag.roasterCompany)}`)}>
             {bag.roasterCompany}
           </button>
-          <h1 className="mt-8 font-serif text-6xl font-black leading-none text-neutral-950">{bag.name}</h1>
-          <div className="mt-7 flex items-center gap-3">
-            <span className="text-2xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
-            <span className="text-lg text-neutral-700">{plural(logs.length, "review")}</span>
+          <h1 className="mt-7 font-serif text-5xl font-black leading-none text-neutral-950">{bag.name}</h1>
+          <div className="mt-6 flex items-center gap-3">
+            <span className="text-xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
+            <span className="text-base text-neutral-700">{plural(logs.length, "review")}</span>
           </div>
           <RoastLevelStrip bag={bag} />
-          <p className="mt-8 text-3xl font-black text-neutral-950">{avg ? `${formatAverage(avg)} personal avg` : "No personal rating yet"}</p>
-          <p className="mt-9 mono-label text-lg text-neutral-700">{summary.profile}</p>
-          <p className="mt-7 max-w-4xl text-xl leading-relaxed text-neutral-700">
+          <p className="mt-7 text-xl font-black text-neutral-950">{avg ? `${formatAverage(avg)} personal avg` : "No personal rating yet"}</p>
+          <p className="mt-7 max-w-4xl text-base leading-relaxed text-neutral-700">
             {bag.description || summary.details}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             {bag.tastingNotes.map((note) => (
               <span className="chip" key={note}>
                 {formatLabel(note)}

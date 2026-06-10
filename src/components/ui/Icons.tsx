@@ -43,6 +43,35 @@ export function CupIcon(props: IconProps) {
   );
 }
 
+export function RoasterIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M4 10h16v9H4zM7 10V6h10v4" />
+      <path {...stroke} d="M8 14h8M9 19v2M15 19v2" />
+      <circle {...stroke} cx="8" cy="6" r="2" />
+      <circle {...stroke} cx="16" cy="6" r="2" />
+    </Svg>
+  );
+}
+
+export function VarietyIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path {...stroke} d="M12 21c-4.5-3-7-6.6-7-10.2C5 6.5 8.2 3.5 12 3.5s7 3 7 7.3C19 14.4 16.5 18 12 21Z" />
+      <path {...stroke} d="M12 7v10M8.5 10.5 12 14l3.5-3.5" />
+    </Svg>
+  );
+}
+
+export function GlobeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle {...stroke} cx="12" cy="12" r="9" />
+      <path {...stroke} d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </Svg>
+  );
+}
+
 export function ToolsIcon(props: IconProps) {
   return (
     <Svg {...props}>
