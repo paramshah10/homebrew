@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
@@ -19,7 +19,7 @@ import {
   roasterKey,
   type CoffeeFilters,
 } from "../lib/catalog";
-import { createCoffeeBag, deleteCoffeeBag, updateCoffeeBag, type CoffeeBagInput } from "../lib/firestore";
+import { addCoffeeBagToUser, createCoffeeBag, updateCoffeeBag, updateUserCoffeeBagStatus, type CoffeeBagInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
 import type { BrewRating, CoffeeBag } from "../types";
@@ -129,28 +129,31 @@ function CoffeeFilterRail({
   );
 }
 
-function CoffeeCatalogCard({ bag, logCount }: { bag: CoffeeBag; logCount: number }) {
+function CoffeeCatalogCard({ bag, logCount, action }: { bag: CoffeeBag; logCount: number; action?: ReactNode }) {
   return (
-    <button className="group text-left" onClick={() => navigate(`/coffee-bags/${bag.id}`)}>
-      <div className="relative">
-        <CoffeeProductVisual bag={bag} />
-        {logCount > 2 ? (
-          <span className="absolute left-4 top-4 rounded-lg bg-neutral-100 px-4 py-2 text-sm font-bold text-neutral-950">Top Logged</span>
-        ) : null}
-      </div>
-      <div className="mt-6 flex items-start justify-between gap-5">
-        <div>
-          <p className="mono-label text-sm font-black text-neutral-950">{bag.roasterCompany}</p>
-          <h2 className="mt-3 text-2xl font-black text-neutral-950">{bag.name}</h2>
-          <p className="mt-2 text-lg text-neutral-700">{bag.tastingNotes.slice(0, 2).map(formatLabel).join(" & ") || formatLabel(bag.process)}</p>
+    <article className="group text-left">
+      <button className="block w-full text-left" onClick={() => navigate(`/coffee-bags/${bag.id}`)}>
+        <div className="relative">
+          <CoffeeProductVisual bag={bag} />
+          {logCount > 2 ? (
+            <span className="absolute left-4 top-4 rounded-lg bg-neutral-100 px-4 py-2 text-sm font-bold text-neutral-950">Top Logged</span>
+          ) : null}
         </div>
-        <p className="whitespace-nowrap text-xl font-black text-neutral-950">{plural(logCount, "log")}</p>
-      </div>
-      <p className="mt-4 flex items-center gap-2 font-bold text-red-500 opacity-0 transition group-hover:opacity-100">
-        Details
-        <ArrowRightIcon className="size-4" />
-      </p>
-    </button>
+        <div className="mt-6 flex items-start justify-between gap-5">
+          <div>
+            <p className="mono-label text-sm font-black text-neutral-950">{bag.roasterCompany}</p>
+            <h2 className="mt-3 text-2xl font-black text-neutral-950">{bag.name}</h2>
+            <p className="mt-2 text-lg text-neutral-700">{bag.tastingNotes.slice(0, 2).map(formatLabel).join(" & ") || formatLabel(bag.process)}</p>
+          </div>
+          <p className="whitespace-nowrap text-xl font-black text-neutral-950">{plural(logCount, "log")}</p>
+        </div>
+        <p className="mt-4 flex items-center gap-2 font-bold text-red-500 opacity-0 transition group-hover:opacity-100">
+          Details
+          <ArrowRightIcon className="size-4" />
+        </p>
+      </button>
+      {action ? <div className="mt-4">{action}</div> : null}
+    </article>
   );
 }
 
@@ -158,10 +161,14 @@ function CoffeeCatalog({
   bags,
   title,
   showRoasterFilter = true,
+  cardAction,
+  toolbar,
 }: {
   bags: CoffeeBag[];
   title: string;
   showRoasterFilter?: boolean;
+  cardAction?: (bag: CoffeeBag) => ReactNode;
+  toolbar?: ReactNode;
 }) {
   const { brewLogs } = useData();
   const [filters, setFilters] = useState<CoffeeFilters>(emptyCoffeeFilters);
@@ -186,6 +193,7 @@ function CoffeeCatalog({
           </Button>
         }
       />
+      {toolbar ? <div className="mb-8 flex flex-wrap gap-2">{toolbar}</div> : null}
       <div className="grid gap-10 lg:grid-cols-[16rem_1fr]">
         <CoffeeFilterRail bags={bags} filters={filters} setFilters={setFilters} showRoaster={showRoasterFilter} />
         <section>
@@ -212,7 +220,12 @@ function CoffeeCatalog({
           ) : (
             <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
               {filteredBags.map((bag) => (
-                <CoffeeCatalogCard key={bag.id} bag={bag} logCount={brewLogs.filter((log) => log.coffeeBagId === bag.id).length} />
+                <CoffeeCatalogCard
+                  key={bag.id}
+                  bag={bag}
+                  logCount={brewLogs.filter((log) => log.coffeeBagId === bag.id).length}
+                  action={cardAction?.(bag)}
+                />
               ))}
             </div>
           )}
@@ -223,13 +236,76 @@ function CoffeeCatalog({
 }
 
 export function CoffeeBagsPage() {
-  const { coffeeBags } = useData();
-  return <CoffeeCatalog bags={coffeeBags} title="Coffee Bags" />;
+  const { user } = useAuth();
+  const { allCoffeeBags, currentCoffeeBags, pastCoffeeBags, userCoffeeBagLinks, brewLogs } = useData();
+  const [view, setView] = useState<"current" | "past" | "catalog">("current");
+  const linkedIds = new Set(userCoffeeBagLinks.map((link) => link.coffeeBagId));
+  const catalogBags = allCoffeeBags.filter((bag) => !linkedIds.has(bag.id));
+  const bags = view === "current" ? currentCoffeeBags : view === "past" ? pastCoffeeBags : catalogBags;
+
+  async function addToMine(coffeeBagId: string) {
+    if (!user) return;
+    await addCoffeeBagToUser(user.uid, coffeeBagId, "current");
+  }
+
+  async function moveToPast(coffeeBagId: string) {
+    if (!user) return;
+    const lastBrewedAt = brewLogs
+      .filter((log) => log.coffeeBagId === coffeeBagId)
+      .sort((a, b) => b.brewedAt.localeCompare(a.brewedAt))[0]?.brewedAt;
+    await updateUserCoffeeBagStatus(user.uid, coffeeBagId, "past", lastBrewedAt);
+  }
+
+  async function moveToCurrent(coffeeBagId: string) {
+    if (!user) return;
+    await updateUserCoffeeBagStatus(user.uid, coffeeBagId, "current");
+  }
+
+  return (
+    <CoffeeCatalog
+      bags={bags}
+      title="My Coffee"
+      toolbar={
+        <>
+        {([
+          ["current", "Currently Brewing"],
+          ["past", "Brewed in the Past"],
+          ["catalog", "Coffee Catalog"],
+        ] as Array<[typeof view, string]>).map(([key, label]) => (
+          <Button key={key} variant={view === key ? "default" : "outline"} onClick={() => setView(key as typeof view)}>
+            {label}
+          </Button>
+        ))}
+        </>
+      }
+      cardAction={(bag) => {
+        if (view === "catalog") {
+          return (
+            <Button className="w-full" variant="secondary" onClick={() => addToMine(bag.id)}>
+              Add to My Coffee
+            </Button>
+          );
+        }
+        if (view === "current") {
+          return (
+            <Button className="w-full" variant="outline" onClick={() => moveToPast(bag.id)}>
+              Move to Brewed Past
+            </Button>
+          );
+        }
+        return (
+          <Button className="w-full" variant="outline" onClick={() => moveToCurrent(bag.id)}>
+            Brew Again
+          </Button>
+        );
+      }}
+    />
+  );
 }
 
 export function RoasterCoffeesPage({ roasterId }: { roasterId: string }) {
-  const { coffeeBags } = useData();
-  const roasterBags = coffeeBags.filter((bag) => roasterKey(bag.roasterCompany) === roasterId);
+  const { allCoffeeBags } = useData();
+  const roasterBags = allCoffeeBags.filter((bag) => roasterKey(bag.roasterCompany) === roasterId);
   const roasterName = roasterBags[0]?.roasterCompany ?? formatLabel(roasterId);
 
   return (
@@ -243,8 +319,8 @@ export function RoasterCoffeesPage({ roasterId }: { roasterId: string }) {
 
 export function CoffeeBagFormPage({ id }: { id?: string }) {
   const { user } = useAuth();
-  const { coffeeBags } = useData();
-  const existing = id ? coffeeBags.find((bag) => bag.id === id) : undefined;
+  const { allCoffeeBags } = useData();
+  const existing = id ? allCoffeeBags.find((bag) => bag.id === id) : undefined;
 
   async function handleSubmit(input: CoffeeBagInput) {
     if (!user) return;
@@ -338,8 +414,8 @@ function BrewRadar({ breakdown }: { breakdown: Record<keyof BrewRating, number |
 
 export function CoffeeBagDetailPage({ id }: { id: string }) {
   const { user } = useAuth();
-  const { coffeeBags, brewLogs } = useData();
-  const bag = coffeeBags.find((item) => item.id === id);
+  const { allCoffeeBags, userCoffeeBagLinks, brewLogs } = useData();
+  const bag = allCoffeeBags.find((item) => item.id === id);
 
   if (!bag) return <EmptyState title="Coffee bag not found" action={<Button onClick={() => navigate("/coffee-bags")}>Back</Button>} />;
 
@@ -350,13 +426,23 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
   const bestMethods = averageBy(logs, (log) => ({ id: log.brewMethodId, label: log.brewMethodSnapshot.name }));
   const topLogs = [...logs].sort((a, b) => b.rating.overall - a.rating.overall).slice(0, 5);
   const canEdit = user?.uid === bag.createdByUserId;
+  const userLink = userCoffeeBagLinks.find((link) => link.coffeeBagId === bag.id);
   const summary = coffeeSummary(bag);
 
-  async function remove() {
-    if (window.confirm("Delete this coffee bag? Existing brew logs will keep their snapshots.")) {
-      await deleteCoffeeBag(coffeeBag.id);
-      navigate("/coffee-bags");
-    }
+  async function addToMine() {
+    if (!user) return;
+    await addCoffeeBagToUser(user.uid, coffeeBag.id, "current");
+  }
+
+  async function moveToPast() {
+    if (!user) return;
+    const lastBrewedAt = logs.sort((a, b) => b.brewedAt.localeCompare(a.brewedAt))[0]?.brewedAt;
+    await updateUserCoffeeBagStatus(user.uid, coffeeBag.id, "past", lastBrewedAt);
+  }
+
+  async function moveToCurrent() {
+    if (!user) return;
+    await updateUserCoffeeBagStatus(user.uid, coffeeBag.id, "current");
   }
 
   return (
@@ -409,11 +495,17 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
               <Button variant="secondary" onClick={() => navigate(`/coffee-bags/${bag.id}/edit`)}>
                 Edit
               </Button>
-              <Button variant="destructive" onClick={remove}>
-                Delete
-              </Button>
             </div>
           ) : null}
+          <div className="mt-4 flex flex-wrap gap-3">
+            {!userLink ? (
+              <Button onClick={addToMine}>Add to My Coffee</Button>
+            ) : userLink.status === "current" ? (
+              <Button variant="outline" onClick={moveToPast}>Move to Brewed Past</Button>
+            ) : (
+              <Button variant="outline" onClick={moveToCurrent}>Brew Again</Button>
+            )}
+          </div>
         </div>
       </section>
 

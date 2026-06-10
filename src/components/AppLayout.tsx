@@ -68,7 +68,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
         </div>
       </header>
 
-      <main className="flex min-w-0 flex-col gap-12 px-5 pb-36 pt-8 md:px-12 lg:px-20 lg:py-16 lg:pb-40 xl:px-28 2xl:px-36">
+      <main className="flex min-w-0 flex-col gap-12 px-5 pb-36 pt-8 md:px-16 lg:px-24 lg:py-16 lg:pb-40 xl:px-28 2xl:px-36">
         {error ? <ErrorState message={error} /> : null}
         {loading ? <LoadingState label="Syncing Firestore data" /> : children}
       </main>

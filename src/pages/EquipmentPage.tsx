@@ -7,14 +7,22 @@ import { StatBlock, StatList } from "../components/ui/StatBlock";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { averageBy, averageRating } from "../lib/analytics";
-import { createEquipment, deleteEquipment, updateEquipment, type EquipmentInput } from "../lib/firestore";
+import { addEquipmentToUser, createEquipment, removeEquipmentFromUser, updateEquipment, type EquipmentInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
 import { BrewLogMiniList } from "./BrewLogsPage";
 
 export function EquipmentPage() {
-  const { equipment, brewMethods, brewLogs } = useData();
+  const { user } = useAuth();
+  const { allEquipment, equipment, brewMethods, brewLogs, userEquipmentLinks } = useData();
   const [featured, ...rest] = equipment;
+  const linkedIds = new Set(userEquipmentLinks.map((link) => link.equipmentId));
+  const availableEquipment = allEquipment.filter((item) => !linkedIds.has(item.id));
+
+  async function addToMine(equipmentId: string) {
+    if (!user) return;
+    await addEquipmentToUser(user.uid, equipmentId);
+  }
 
   return (
     <>
@@ -82,14 +90,41 @@ export function EquipmentPage() {
           </div>
         </div>
       )}
+      <Panel>
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-black text-neutral-950">Equipment Catalog</h2>
+            <p className="mt-1 text-sm text-neutral-600">Add shared equipment to your personal setup.</p>
+          </div>
+        </div>
+        {availableEquipment.length === 0 ? (
+          <EmptyState title="No catalog equipment to add" body="Create new equipment to add it to the shared catalog and your list." />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {availableEquipment.map((item) => {
+              const methods = brewMethods.filter((method) => item.compatibleBrewMethods.includes(method.id)).map((method) => method.name);
+              return (
+                <div key={item.id} className="rounded-lg border border-neutral-200 bg-white p-4">
+                  <p className="mono-label text-[0.7rem] font-bold text-neutral-500">{item.equipmentType}</p>
+                  <h3 className="mt-2 text-lg font-black text-neutral-950">{item.name}</h3>
+                  <p className="mt-1 text-sm text-neutral-600">{[item.brand, item.model].filter(Boolean).join(" ") || methods.join(", ")}</p>
+                  <Button className="mt-4 w-full" variant="secondary" onClick={() => addToMine(item.id)}>
+                    Add to My Equipment
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Panel>
     </>
   );
 }
 
 export function EquipmentFormPage({ id }: { id?: string }) {
   const { user } = useAuth();
-  const { equipment } = useData();
-  const existing = id ? equipment.find((item) => item.id === id) : undefined;
+  const { allEquipment } = useData();
+  const existing = id ? allEquipment.find((item) => item.id === id) : undefined;
 
   async function handleSubmit(input: EquipmentInput) {
     if (!user) return;
@@ -125,9 +160,10 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   const methodNames = brewMethods.filter((method) => item.compatibleBrewMethods.includes(method.id)).map((method) => method.name);
   const canEdit = user?.uid === item.createdByUserId;
 
-  async function remove() {
-    if (window.confirm("Delete this equipment? Existing brew logs will keep their snapshots.")) {
-      await deleteEquipment(equipmentItem.id);
+  async function removeFromMine() {
+    if (!user) return;
+    if (window.confirm("Remove this equipment from your list? The shared catalog item and existing brew logs stay intact.")) {
+      await removeEquipmentFromUser(user.uid, equipmentItem.id);
       navigate("/equipment");
     }
   }
@@ -143,13 +179,15 @@ export function EquipmentDetailPage({ id }: { id: string }) {
               <Button variant="secondary" onClick={() => navigate(`/equipment/${item.id}/edit`)}>
                 Edit
               </Button>
-              <Button variant="destructive" onClick={remove}>
-                Delete
-              </Button>
             </>
           ) : null
         }
       />
+      <div className="-mt-4 flex justify-end">
+        <Button variant="outline" onClick={removeFromMine}>
+          Remove from My Equipment
+        </Button>
+      </div>
       <Grid>
         <StatBlock label="Personal average" value={formatAverage(averageRating(logs))} detail={plural(logs.length, "log")} />
         <StatBlock label="Best coffee" value={bestCoffeeBags[0]?.label ?? "No data"} detail={bestCoffeeBags[0] ? `${formatAverage(bestCoffeeBags[0].average)} avg` : undefined} />

@@ -129,6 +129,29 @@ service cloud.firestore {
         && data.updatedAt is string;
     }
 
+    function validUserEquipmentLink(equipmentId, data) {
+      return data.keys().hasOnly(['equipmentId', 'addedAt'])
+        && data.equipmentId == equipmentId
+        && data.addedAt is string
+        && exists(/databases/$(database)/documents/equipment/$(equipmentId));
+    }
+
+    function validUserCoffeeBagLink(coffeeBagId, data) {
+      return data.keys().hasOnly([
+          'coffeeBagId',
+          'status',
+          'addedAt',
+          'updatedAt',
+          'lastBrewedAt'
+        ])
+        && data.coffeeBagId == coffeeBagId
+        && data.status in ['current', 'past']
+        && data.updatedAt is string
+        && (!('addedAt' in data) || data.addedAt is string)
+        && (!('lastBrewedAt' in data) || data.lastBrewedAt is string)
+        && exists(/databases/$(database)/documents/coffeeBags/$(coffeeBagId));
+    }
+
     function validProductCoffee(data) {
       return data is map
         && data.keys().hasOnly([
@@ -262,6 +285,10 @@ service cloud.firestore {
         && data.coffeeBagSnapshot.beanType == bag.beanType;
     }
 
+    function validLinkedCoffee(data) {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)/coffeeLinks/$(data.coffeeBagId));
+    }
+
     function validBrewMethod(data, methodId, methodName, allowedParameterKeys, requiredParameterKeys) {
       return data.brewMethodId == methodId
         && data.brewMethodSnapshot is map
@@ -313,6 +340,7 @@ service cloud.firestore {
     function validEquipmentAt(data, index) {
       let item = get(/databases/$(database)/documents/equipment/$(data.equipmentIds[index])).data;
       return data.equipmentIds[index] is string
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/equipmentLinks/$(data.equipmentIds[index]))
         && item.compatibleBrewMethods is list
         && data.brewMethodId in item.compatibleBrewMethods
         && data.equipmentSnapshots[index] is map
@@ -367,6 +395,7 @@ service cloud.firestore {
         && data.createdAt is string
         && data.updatedAt is string
         && validRating(data.rating)
+        && validLinkedCoffee(data)
         && validCoffeeBagSnapshot(data)
         && validBrewMethodSnapshotAndParams(data)
         && validEquipmentSnapshots(data);
@@ -375,6 +404,20 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, create, update: if isOwner(userId);
       allow delete: if false;
+
+      match /equipmentLinks/{equipmentId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && validUserEquipmentLink(equipmentId, request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /coffeeLinks/{coffeeBagId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && validUserCoffeeBagLink(coffeeBagId, request.resource.data);
+        allow delete: if isOwner(userId);
+      }
     }
 
     match /coffeeBags/{coffeeBagId} {
@@ -435,8 +478,7 @@ service cloud.firestore {
         && request.resource.data.createdByUserId == resource.data.createdByUserId
         && request.resource.data.createdAt == resource.data.createdAt
         && validEquipment(request.resource.data);
-      allow delete: if signedIn()
-        && resource.data.createdByUserId == request.auth.uid;
+      allow delete: if false;
     }
 
     match /brewLogs/{brewLogId} {

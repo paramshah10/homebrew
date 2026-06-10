@@ -5,6 +5,7 @@ export type ParameterType = "number" | "text" | "select";
 export type BrewLogVisibility = "private" | "public";
 export type ProductType = "coffee" | "equipment";
 export type ProductStatus = "active" | "archived" | "coming-soon";
+export type UserCoffeeBagStatus = "current" | "past";
 
 export interface AppUser {
   id: string;
@@ -77,6 +78,21 @@ export interface Equipment {
   createdByUserId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UserEquipmentLink {
+  id: string;
+  equipmentId: string;
+  addedAt: string;
+}
+
+export interface UserCoffeeBagLink {
+  id: string;
+  coffeeBagId: string;
+  status: UserCoffeeBagStatus;
+  addedAt: string;
+  updatedAt: string;
+  lastBrewedAt?: string;
 }
 
 export interface ProductBase {

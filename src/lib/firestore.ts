@@ -15,7 +15,18 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { nowIso } from "./dates";
-import type { AppUser, BrewLog, BrewMethod, CoffeeBag, Equipment, Product, Roaster } from "../types";
+import type {
+  AppUser,
+  BrewLog,
+  BrewMethod,
+  CoffeeBag,
+  Equipment,
+  Product,
+  Roaster,
+  UserCoffeeBagLink,
+  UserCoffeeBagStatus,
+  UserEquipmentLink,
+} from "../types";
 
 export type CoffeeBagInput = Omit<CoffeeBag, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
 export type EquipmentInput = Omit<Equipment, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
@@ -60,6 +71,51 @@ export async function upsertUserProfile(user: AppUser): Promise<void> {
 
 export function subscribeCoffeeBags(subscriber: Subscriber<CoffeeBag>, onError?: ErrorHandler) {
   return subscribeCollection<CoffeeBag>("coffeeBags", subscriber, onError, "name");
+}
+
+export function subscribeUserCoffeeBagLinks(userId: string, subscriber: Subscriber<UserCoffeeBagLink>, onError?: ErrorHandler) {
+  return onSnapshot(
+    query(collection(db, "users", userId, "coffeeLinks"), orderBy("updatedAt", "desc")),
+    (snapshot) => subscriber(mapSnapshot<UserCoffeeBagLink>(snapshot)),
+    onError,
+  );
+}
+
+export async function addCoffeeBagToUser(
+  userId: string,
+  coffeeBagId: string,
+  status: UserCoffeeBagStatus = "current",
+): Promise<void> {
+  const timestamp = nowIso();
+  await setDoc(
+    doc(db, "users", userId, "coffeeLinks", coffeeBagId),
+    {
+      coffeeBagId,
+      status,
+      addedAt: timestamp,
+      updatedAt: timestamp,
+    },
+    { merge: true },
+  );
+}
+
+export async function updateUserCoffeeBagStatus(
+  userId: string,
+  coffeeBagId: string,
+  status: UserCoffeeBagStatus,
+  lastBrewedAt?: string,
+): Promise<void> {
+  const timestamp = nowIso();
+  await setDoc(
+    doc(db, "users", userId, "coffeeLinks", coffeeBagId),
+    {
+      coffeeBagId,
+      status,
+      updatedAt: timestamp,
+      ...(lastBrewedAt ? { lastBrewedAt } : {}),
+    },
+    { merge: true },
+  );
 }
 
 export function subscribeRoasters(subscriber: Subscriber<Roaster>, onError?: ErrorHandler) {
@@ -122,6 +178,7 @@ export async function createCoffeeBag(input: CoffeeBagInput, userId: string): Pr
     createdAt: timestamp,
     updatedAt: timestamp,
   });
+  await addCoffeeBagToUser(userId, ref.id, "current");
   return ref.id;
 }
 
@@ -140,6 +197,25 @@ export function subscribeEquipment(subscriber: Subscriber<Equipment>, onError?: 
   return subscribeCollection<Equipment>("equipment", subscriber, onError, "name");
 }
 
+export function subscribeUserEquipmentLinks(userId: string, subscriber: Subscriber<UserEquipmentLink>, onError?: ErrorHandler) {
+  return onSnapshot(
+    query(collection(db, "users", userId, "equipmentLinks"), orderBy("addedAt", "desc")),
+    (snapshot) => subscriber(mapSnapshot<UserEquipmentLink>(snapshot)),
+    onError,
+  );
+}
+
+export async function addEquipmentToUser(userId: string, equipmentId: string): Promise<void> {
+  await setDoc(doc(db, "users", userId, "equipmentLinks", equipmentId), {
+    equipmentId,
+    addedAt: nowIso(),
+  });
+}
+
+export async function removeEquipmentFromUser(userId: string, equipmentId: string): Promise<void> {
+  await deleteDoc(doc(db, "users", userId, "equipmentLinks", equipmentId));
+}
+
 export async function createEquipment(input: EquipmentInput, userId: string): Promise<string> {
   const timestamp = nowIso();
   const ref = await addDoc(collection(db, "equipment"), {
@@ -148,6 +224,7 @@ export async function createEquipment(input: EquipmentInput, userId: string): Pr
     createdAt: timestamp,
     updatedAt: timestamp,
   });
+  await addEquipmentToUser(userId, ref.id);
   return ref.id;
 }
 
@@ -182,6 +259,7 @@ export async function createBrewLog(input: BrewLogInput, userId: string): Promis
     createdAt: timestamp,
     updatedAt: timestamp,
   });
+  await updateUserCoffeeBagStatus(userId, input.coffeeBagId, "current", input.brewedAt);
   return ref.id;
 }
 
