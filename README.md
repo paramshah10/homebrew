@@ -1,4 +1,4 @@
-# Barista MVP
+# Home Brew MVP
 
 Personal coffee logging app built with React, TypeScript, Vite, Firebase Auth, Firestore, and Tailwind CSS.
 

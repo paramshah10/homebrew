@@ -51,7 +51,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
           <button className="flex items-center gap-3 text-left" onClick={() => navigate("/dashboard")}>
             <span className="grid size-10 place-items-center rounded-lg bg-neutral-950 font-black text-white">B</span>
             <span>
-              <span className="block text-xl font-black leading-none">Barista</span>
+              <span className="block text-xl font-black leading-none">Home Brew</span>
               <span className="mono-label text-[0.62rem] text-neutral-500">Brew Analytics</span>
             </span>
           </button>

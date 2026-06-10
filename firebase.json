@@ -38,7 +38,7 @@
     "providers": {
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Barista",
+        "oAuthBrandDisplayName": "HomeBrew",
         "supportEmail": "paramshah09@gmail.com"
       }
     }

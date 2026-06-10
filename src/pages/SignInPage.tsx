@@ -28,7 +28,7 @@ export function SignInPage() {
             B
           </span>
           <div>
-            <p className="text-2xl font-black leading-none text-neutral-950">Barista</p>
+            <p className="text-2xl font-black leading-none text-neutral-950">Home Brew</p>
             <p className="mono-label mt-1 text-[0.65rem] text-neutral-500">Brew Analytics</p>
           </div>
         </div>
