@@ -36,6 +36,7 @@ service cloud.firestore {
           'beanType',
           'tastingNotes',
           'imageUrl',
+          'imagePath',
           'producer',
           'variety',
           'altitudeMeters',
@@ -62,6 +63,7 @@ service cloud.firestore {
         && data.tastingNotes is list
         && data.tastingNotes.size() <= 20
         && validOptionalString(data, 'imageUrl', 1000)
+        && validOptionalString(data, 'imagePath', 1000)
         && validOptionalString(data, 'productId', 128)
         && validOptionalString(data, 'roasterId', 128)
         && validOptionalString(data, 'producer', 160)
@@ -108,6 +110,7 @@ service cloud.firestore {
           'model',
           'equipmentType',
           'imageUrl',
+          'imagePath',
           'compatibleBrewMethods',
           'createdByUserId',
           'createdAt',
@@ -118,19 +121,64 @@ service cloud.firestore {
         && data.name.size() <= 160
         && data.brand is string
         && data.brand.size() <= 160
-        && data.model is string
-        && data.model.size() <= 160
+        && validOptionalString(data, 'model', 160)
         && data.equipmentType is string
         && data.equipmentType.size() > 0
         && data.equipmentType.size() <= 120
         && data.compatibleBrewMethods is list
         && data.compatibleBrewMethods.size() > 0
         && data.compatibleBrewMethods.size() <= 20
+        && validCompatibleBrewMethodsForEquipment(data)
         && validOptionalString(data, 'imageUrl', 1000)
+        && validOptionalString(data, 'imagePath', 1000)
         && validOptionalString(data, 'productId', 128)
         && data.createdByUserId is string
         && data.createdAt is string
         && data.updatedAt is string;
+    }
+
+    function validCompatibleBrewMethodsForEquipment(data) {
+      return (
+          data.equipmentType == 'espresso machine'
+          && data.compatibleBrewMethods.size() == 1
+          && 'espresso' in data.compatibleBrewMethods
+        )
+        || (
+          (data.equipmentType == 'grinder' || data.equipmentType == 'scale' || data.equipmentType == 'other')
+          && data.compatibleBrewMethods.size() == 5
+          && 'espresso' in data.compatibleBrewMethods
+          && 'pour-over' in data.compatibleBrewMethods
+          && 'moka-pot' in data.compatibleBrewMethods
+          && 'french-press' in data.compatibleBrewMethods
+          && 'aeropress' in data.compatibleBrewMethods
+        )
+        || (
+          data.equipmentType == 'dripper'
+          && data.compatibleBrewMethods.size() == 1
+          && 'pour-over' in data.compatibleBrewMethods
+        )
+        || (
+          data.equipmentType == 'kettle'
+          && data.compatibleBrewMethods.size() == 3
+          && 'pour-over' in data.compatibleBrewMethods
+          && 'french-press' in data.compatibleBrewMethods
+          && 'aeropress' in data.compatibleBrewMethods
+        )
+        || (
+          data.equipmentType == 'moka pot'
+          && data.compatibleBrewMethods.size() == 1
+          && 'moka-pot' in data.compatibleBrewMethods
+        )
+        || (
+          data.equipmentType == 'french press'
+          && data.compatibleBrewMethods.size() == 1
+          && 'french-press' in data.compatibleBrewMethods
+        )
+        || (
+          data.equipmentType == 'aeropress'
+          && data.compatibleBrewMethods.size() == 1
+          && 'aeropress' in data.compatibleBrewMethods
+        );
     }
 
     function validUserEquipmentLink(equipmentId, data) {
@@ -170,6 +218,7 @@ service cloud.firestore {
           'beanType',
           'tastingNotes',
           'imageUrl',
+          'imagePath',
           'producer',
           'variety',
           'altitudeMeters',
@@ -192,6 +241,7 @@ service cloud.firestore {
         && data.tastingNotes is list
         && data.tastingNotes.size() <= 20
         && validOptionalString(data, 'imageUrl', 1000)
+        && validOptionalString(data, 'imagePath', 1000)
         && validOptionalString(data, 'producer', 160)
         && validOptionalString(data, 'variety', 160)
         && validOptionalNumber(data, 'altitudeMeters')
@@ -209,19 +259,22 @@ service cloud.firestore {
           'model',
           'equipmentType',
           'imageUrl',
+          'imagePath',
           'compatibleBrewMethods'
         ])
         && data.name is string
         && data.name.size() > 0
         && data.name.size() <= 160
         && data.brand is string
-        && data.model is string
+        && validOptionalString(data, 'model', 160)
         && data.equipmentType is string
         && data.equipmentType.size() > 0
         && validOptionalString(data, 'imageUrl', 1000)
+        && validOptionalString(data, 'imagePath', 1000)
         && data.compatibleBrewMethods is list
         && data.compatibleBrewMethods.size() > 0
-        && data.compatibleBrewMethods.size() <= 20;
+        && data.compatibleBrewMethods.size() <= 20
+        && validCompatibleBrewMethodsForEquipment(data);
     }
 
     function validProduct(data) {

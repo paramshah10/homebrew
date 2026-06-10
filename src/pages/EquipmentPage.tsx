@@ -162,14 +162,13 @@ export function EquipmentDetailPage({ id }: { id: string }) {
         <StatBlock label="Personal average" value={formatAverage(averageRating(logs))} detail={plural(logs.length, "log")} />
         <StatBlock label="Best coffee" value={bestCoffeeBags[0]?.label ?? "No data"} detail={bestCoffeeBags[0] ? `${formatAverage(bestCoffeeBags[0].average)} avg` : undefined} />
         <StatBlock label="Best method" value={bestBrewMethods[0]?.label ?? "No data"} detail={bestBrewMethods[0] ? `${formatAverage(bestBrewMethods[0].average)} avg` : undefined} />
-        <StatBlock label="Type" value={item.equipmentType} detail={[item.brand, item.model].filter(Boolean).join(" ")} />
+        <StatBlock label="Type" value={item.equipmentType} detail={item.brand || undefined} />
       </Grid>
       <Panel>
         <h2 className="text-lg font-semibold">Equipment information</h2>
         <dl className="mt-4 grid gap-3 md:grid-cols-2">
           {[
             ["Brand", item.brand || "Unknown"],
-            ["Model", item.model || "Unknown"],
             ["Type", item.equipmentType],
             ["Compatible methods", methodNames.join(", ") || "None listed"],
           ].map(([label, value]) => (

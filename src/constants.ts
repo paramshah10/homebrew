@@ -15,3 +15,19 @@ export const equipmentTypes = [
   "aeropress",
   "other",
 ];
+
+export const equipmentTypeBrewMethodMap: Record<string, string[]> = {
+  "espresso machine": ["espresso"],
+  grinder: ["espresso", "pour-over", "moka-pot", "french-press", "aeropress"],
+  dripper: ["pour-over"],
+  kettle: ["pour-over", "french-press", "aeropress"],
+  scale: ["espresso", "pour-over", "moka-pot", "french-press", "aeropress"],
+  "moka pot": ["moka-pot"],
+  "french press": ["french-press"],
+  aeropress: ["aeropress"],
+  other: ["espresso", "pour-over", "moka-pot", "french-press", "aeropress"],
+};
+
+export function compatibleBrewMethodsForEquipmentType(equipmentType: string) {
+  return equipmentTypeBrewMethodMap[equipmentType] ?? equipmentTypeBrewMethodMap.other;
+}

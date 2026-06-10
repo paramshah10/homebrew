@@ -75,7 +75,7 @@ export function DiscoverPage() {
                   <p className="mt-5 mono-label text-[0.7rem] font-bold text-neutral-500">{item.equipmentType}</p>
                   <h2 className="mt-2 text-2xl font-black text-neutral-950">{item.name}</h2>
                   <p className="mt-2 text-sm text-neutral-600">
-                    {[item.brand, item.model].filter(Boolean).join(" ") || methods.join(", ") || "Shared equipment"}
+                    {item.brand || methods.join(", ") || "Shared equipment"}
                   </p>
                   <p className="mt-3 text-sm font-bold text-neutral-500">{plural(methods.length, "compatible method")}</p>
                 </button>

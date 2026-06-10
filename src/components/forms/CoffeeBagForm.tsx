@@ -3,6 +3,8 @@ import { beanTypes, coffeeProcesses, roastLevels } from "../../constants";
 import type { CoffeeBag } from "../../types";
 import type { CoffeeBagInput } from "../../lib/firestore";
 import { todayInputValue } from "../../lib/dates";
+import { uploadCatalogImage } from "../../lib/storage";
+import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/Button";
 import { Field, SelectInput, TextArea, TextInput } from "../ui/Field";
 import { ErrorState } from "../ui/Status";
@@ -28,6 +30,7 @@ export function CoffeeBagForm({
   onSubmit: (input: CoffeeBagInput) => Promise<void>;
   submitLabel: string;
 }) {
+  const { user } = useAuth();
   const initial = useMemo<CoffeeBagInput>(() => {
     if (!coffeeBag) return emptyBag;
     const { id: _id, createdByUserId: _createdByUserId, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = coffeeBag;
@@ -35,6 +38,8 @@ export function CoffeeBagForm({
   }, [coffeeBag]);
   const [form, setForm] = useState<CoffeeBagInput>(initial);
   const [notes, setNotes] = useState(initial.tastingNotes.join(", "));
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState(initial.imageUrl ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,8 +52,10 @@ export function CoffeeBagForm({
     setSaving(true);
     setError(null);
     try {
+      const uploadedImage = imageFile && user ? await uploadCatalogImage(imageFile, user.uid, "coffee-bags") : null;
       await onSubmit({
         ...form,
+        ...(uploadedImage ?? {}),
         tastingNotes: notes
           .split(",")
           .map((item) => item.trim())
@@ -130,14 +137,22 @@ export function CoffeeBagForm({
             ))}
           </SelectInput>
         </Field>
-        <Field label="Picture URL" hint="Optional image URL for this coffee bag">
-          <TextInput
-            type="url"
-            value={form.imageUrl ?? ""}
-            onChange={(event) => setForm({ ...form, imageUrl: event.target.value })}
+        <Field label="Picture" hint="Optional image stored in Firebase Storage">
+          <input
+            className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 outline-none transition file:mr-3 file:rounded-md file:border-0 file:bg-neutral-950 file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-white focus:border-neutral-950 focus:ring-4 focus:ring-neutral-100"
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              setImageFile(file);
+              setImagePreview(file ? URL.createObjectURL(file) : initial.imageUrl ?? "");
+            }}
           />
         </Field>
       </div>
+      {imagePreview ? (
+        <img src={imagePreview} alt="Coffee preview" className="h-40 w-40 rounded-lg border border-neutral-200 object-cover" />
+      ) : null}
       <Field label="Tasting notes" hint="Comma-separated, e.g. jasmine, peach, caramel">
         <TextArea value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>
