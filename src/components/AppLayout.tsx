@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BarChart3, CircleHelp, Coffee, Home, LogOut, Timer, UsersRound, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, CircleHelp, Coffee, Compass, Home, LogOut, Timer, UsersRound, Wrench, type LucideIcon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { navigate } from "../lib/navigation";
@@ -20,6 +20,7 @@ const navItems: NavItem[] = [
   { type: "separator" as const },
   { path: "/coffee-bags", label: "Coffee Bags", icon: Coffee },
   { path: "/equipment", label: "Equipment", icon: Wrench },
+  { path: "/discover", label: "Discover", icon: Compass },
   { path: "/analytics", label: "Analytics", icon: BarChart3 },
   { path: "/community", label: "Community", icon: UsersRound },
   { type: "separator" as const },

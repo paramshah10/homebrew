@@ -157,7 +157,7 @@ function CoffeeCatalogCard({ bag, logCount, action }: { bag: CoffeeBag; logCount
   );
 }
 
-function CoffeeCatalog({
+export function CoffeeCatalog({
   bags,
   title,
   showRoasterFilter = true,
@@ -237,16 +237,9 @@ function CoffeeCatalog({
 
 export function CoffeeBagsPage() {
   const { user } = useAuth();
-  const { allCoffeeBags, currentCoffeeBags, pastCoffeeBags, userCoffeeBagLinks, brewLogs } = useData();
-  const [view, setView] = useState<"current" | "past" | "catalog">("current");
-  const linkedIds = new Set(userCoffeeBagLinks.map((link) => link.coffeeBagId));
-  const catalogBags = allCoffeeBags.filter((bag) => !linkedIds.has(bag.id));
-  const bags = view === "current" ? currentCoffeeBags : view === "past" ? pastCoffeeBags : catalogBags;
-
-  async function addToMine(coffeeBagId: string) {
-    if (!user) return;
-    await addCoffeeBagToUser(user.uid, coffeeBagId, "current");
-  }
+  const { currentCoffeeBags, pastCoffeeBags, brewLogs } = useData();
+  const [view, setView] = useState<"current" | "past">("current");
+  const bags = view === "current" ? currentCoffeeBags : pastCoffeeBags;
 
   async function moveToPast(coffeeBagId: string) {
     if (!user) return;
@@ -270,7 +263,6 @@ export function CoffeeBagsPage() {
         {([
           ["current", "Currently Brewing"],
           ["past", "Brewed in the Past"],
-          ["catalog", "Coffee Catalog"],
         ] as Array<[typeof view, string]>).map(([key, label]) => (
           <Button key={key} variant={view === key ? "default" : "outline"} onClick={() => setView(key as typeof view)}>
             {label}
@@ -279,13 +271,6 @@ export function CoffeeBagsPage() {
         </>
       }
       cardAction={(bag) => {
-        if (view === "catalog") {
-          return (
-            <Button className="w-full" variant="secondary" onClick={() => addToMine(bag.id)}>
-              Add to My Coffee
-            </Button>
-          );
-        }
         if (view === "current") {
           return (
             <Button className="w-full" variant="outline" onClick={() => moveToPast(bag.id)}>

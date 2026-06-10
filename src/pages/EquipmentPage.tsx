@@ -14,16 +14,8 @@ import { navigate } from "../lib/navigation";
 import { BrewLogMiniList } from "./BrewLogsPage";
 
 export function EquipmentPage() {
-  const { user } = useAuth();
-  const { allEquipment, equipment, brewMethods, brewLogs, userEquipmentLinks } = useData();
+  const { equipment, brewMethods, brewLogs } = useData();
   const [featured, ...rest] = equipment;
-  const linkedIds = new Set(userEquipmentLinks.map((link) => link.equipmentId));
-  const availableEquipment = allEquipment.filter((item) => !linkedIds.has(item.id));
-
-  async function addToMine(equipmentId: string) {
-    if (!user) return;
-    await addEquipmentToUser(user.uid, equipmentId);
-  }
 
   return (
     <>
@@ -82,36 +74,6 @@ export function EquipmentPage() {
           </div>
         </div>
       )}
-      <Panel>
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-black text-neutral-950">Equipment Catalog</h2>
-            <p className="mt-1 text-sm text-neutral-600">Add shared equipment to your personal setup.</p>
-          </div>
-        </div>
-        {availableEquipment.length === 0 ? (
-          <EmptyState title="No catalog equipment to add" body="Create new equipment to add it to the shared catalog and your list." />
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {availableEquipment.map((item) => {
-              const methods = brewMethods.filter((method) => item.compatibleBrewMethods.includes(method.id)).map((method) => method.name);
-              return (
-                <div key={item.id} className="rounded-lg border border-neutral-200 bg-white p-4">
-                  <p className="mono-label text-[0.7rem] font-bold text-neutral-500">{item.equipmentType}</p>
-                  <div className="my-4">
-                    <EquipmentVisual equipment={item} size="thumb" />
-                  </div>
-                  <h3 className="mt-2 text-lg font-black text-neutral-950">{item.name}</h3>
-                  <p className="mt-1 text-sm text-neutral-600">{[item.brand, item.model].filter(Boolean).join(" ") || methods.join(", ")}</p>
-                  <Button className="mt-4 w-full" variant="secondary" onClick={() => addToMine(item.id)}>
-                    Add to My Equipment
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
     </>
   );
 }
@@ -142,8 +104,8 @@ export function EquipmentFormPage({ id }: { id?: string }) {
 
 export function EquipmentDetailPage({ id }: { id: string }) {
   const { user } = useAuth();
-  const { equipment, brewMethods, brewLogs } = useData();
-  const item = equipment.find((entry) => entry.id === id);
+  const { allEquipment, userEquipmentLinks, brewMethods, brewLogs } = useData();
+  const item = allEquipment.find((entry) => entry.id === id);
 
   if (!item) return <EmptyState title="Equipment not found" action={<Button onClick={() => navigate("/equipment")}>Back</Button>} />;
 
@@ -154,6 +116,12 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   const topLogs = [...logs].sort((a, b) => b.rating.overall - a.rating.overall).slice(0, 5);
   const methodNames = brewMethods.filter((method) => item.compatibleBrewMethods.includes(method.id)).map((method) => method.name);
   const canEdit = user?.uid === item.createdByUserId;
+  const isLinked = userEquipmentLinks.some((link) => link.equipmentId === equipmentItem.id);
+
+  async function addToMine() {
+    if (!user) return;
+    await addEquipmentToUser(user.uid, equipmentItem.id);
+  }
 
   async function removeFromMine() {
     if (!user) return;
@@ -179,9 +147,13 @@ export function EquipmentDetailPage({ id }: { id: string }) {
         }
       />
       <div className="-mt-4 flex justify-end">
-        <Button variant="outline" onClick={removeFromMine}>
-          Remove from My Equipment
-        </Button>
+        {isLinked ? (
+          <Button variant="outline" onClick={removeFromMine}>
+            Remove from My Equipment
+          </Button>
+        ) : (
+          <Button onClick={addToMine}>Add to My Equipment</Button>
+        )}
       </div>
       <Grid>
         <div className="md:col-span-2 lg:col-span-4">

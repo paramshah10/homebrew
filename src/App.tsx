@@ -8,6 +8,7 @@ import { BrewLogDetailPage, BrewLogFormPage, BrewLogsPage } from "./pages/BrewLo
 import { CoffeeBagDetailPage, CoffeeBagFormPage, CoffeeBagsPage, RoasterCoffeesPage } from "./pages/CoffeeBagsPage";
 import { CommunityPage } from "./pages/CommunityPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DiscoverPage } from "./pages/DiscoverPage";
 import { EquipmentDetailPage, EquipmentFormPage, EquipmentPage } from "./pages/EquipmentPage";
 import { SignInPage } from "./pages/AuthPage";
 
@@ -37,6 +38,7 @@ function routeToPage(route: string) {
   const equipmentDetail = route.match(/^\/equipment\/([^/]+)$/);
   if (equipmentDetail) return <EquipmentDetailPage id={equipmentDetail[1]} />;
 
+  if (route === "/discover") return <DiscoverPage />;
   if (route === "/analytics") return <AnalyticsPage />;
   if (route === "/community") return <CommunityPage />;
   return <DashboardPage />;
