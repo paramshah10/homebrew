@@ -1,10 +1,12 @@
 import { createContext, Dispatch, SetStateAction, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FirebaseError } from "firebase/app";
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   reauthenticateWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -19,15 +21,39 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   error: string | null;
-  setError: Dispatch<SetStateAction<string | null>>
+  setError: Dispatch<SetStateAction<string | null>>;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (email: string, currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+function getFirebaseCode(error: unknown) {
+  return error instanceof FirebaseError ? error.code : "";
+}
+
+function authErrorMessage(error: unknown, fallback: string) {
+  if (!(error instanceof FirebaseError)) return error instanceof Error ? error.message : fallback;
+
+  switch (error.code) {
+    case "auth/email-already-in-use":
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+      return "That email already has an account. Check the password or use forgot password.";
+    case "auth/invalid-email":
+      return "Enter a valid email address.";
+    case "auth/weak-password":
+      return "Use a password with at least 6 characters.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Try again later or reset your password.";
+    default:
+      return error.message || fallback;
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -68,7 +94,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await signInWithEmailAndPassword(auth, email, password);
         } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Email sign-in failed.");
+          const code = getFirebaseCode(caught);
+
+          if (code === "auth/user-not-found" || code === "auth/invalid-credential") {
+            try {
+              await createUserWithEmailAndPassword(auth, email, password);
+              return;
+            } catch (createError) {
+              setError(authErrorMessage(createError, "Account creation failed."));
+              return;
+            }
+          }
+
+          setError(authErrorMessage(caught, "Email sign-in failed."));
         }
       },
       async registerWithEmail(email: string, password: string) {
@@ -76,7 +114,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await createUserWithEmailAndPassword(auth, email, password);
         } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Account creation failed.");
+          setError(authErrorMessage(caught, "Account creation failed."));
+        }
+      },
+      async sendPasswordReset(email: string) {
+        setError(null);
+        try {
+          await sendPasswordResetEmail(auth, email);
+        } catch (caught) {
+          setError(authErrorMessage(caught, "Password reset failed."));
+          throw caught;
         }
       },
       async logout() {

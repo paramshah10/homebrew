@@ -4,77 +4,22 @@ import { Lock, Mail, Grid2x2PlusIcon } from 'lucide-react';
 
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/Button";
-import { Field, TextInput } from "../components/ui/Field";
 import { ErrorState } from "../components/ui/Status";
 import { Particles } from '../components/ui/Particles';
 
-export function SignInPageOld() {
-  const { error, signInWithEmail, registerWithEmail, signInWithGoogle } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(mode: "sign-in" | "register") {
-    setBusy(true);
-    try {
-      if (mode === "register") await registerWithEmail(email, password);
-      else await signInWithEmail(email, password);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <main className="app-surface grid min-h-svh place-items-center p-4">
-      <section className="panel w-full max-w-md rounded-lg p-7">
-        <div className="flex items-center gap-3">
-          <span className="grid size-12 place-items-center rounded-lg bg-neutral-950 text-lg font-black text-white">
-            B
-          </span>
-          <div>
-            <p className="text-2xl font-black leading-none text-neutral-950">Home Brew</p>
-            <p className="mono-label mt-1 text-[0.65rem] text-neutral-500">Brew Analytics</p>
-          </div>
-        </div>
-        <h1 className="mt-8 font-serif text-5xl font-black text-neutral-950">Sign in</h1>
-        <p className="mt-2 text-sm text-neutral-600">Track each brew, then learn what makes your best cups.</p>
-
-        <div className="mt-6 flex flex-col gap-4">
-          {error ? <ErrorState message={error} /> : null}
-          <Field label="Email" required>
-            <TextInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          </Field>
-          <Field label="Password" required>
-            <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Button type="button" disabled={busy || !email || !password} onClick={() => submit("sign-in")}>
-              Sign in
-            </Button>
-            <Button type="button" variant="secondary" disabled={busy || !email || !password} onClick={() => submit("register")}>
-              Create account
-            </Button>
-          </div>
-          <Button type="button" variant="ghost" disabled={busy} onClick={signInWithGoogle}>
-            Continue with Google
-          </Button>
-        </div>
-      </section>
-    </main>
-  );
-}
-
 export function SignInPage() {
-  const { error, setError, signInWithEmail, registerWithEmail, signInWithGoogle } = useAuth();
+  const { error, setError, signInWithEmail, sendPasswordReset, signInWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const validateEmail = (email: string): boolean => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   };
 
   async function handleSignIn() {
+    setNotice(null);
     if (!validateEmail(email)) {
       setError('Invalid Email provided');
       return;
@@ -83,6 +28,24 @@ export function SignInPage() {
     setBusy(true);
     try {
       await signInWithEmail(email, password);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setNotice(null);
+    if (!validateEmail(email)) {
+      setError("Enter a valid email first.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await sendPasswordReset(email);
+      setNotice("Password reset email sent. Check your inbox.");
+    } catch {
+      // AuthContext owns the user-facing error message.
     } finally {
       setBusy(false);
     }
@@ -106,15 +69,20 @@ export function SignInPage() {
           {error ? <ErrorState message={error} /> : null}
 					<div className="flex flex-col space-y-1">
 						<h1 className="font-heading text-2xl font-bold tracking-wide">
-							Sign In or Join Now!
+							Sign in or join now
 						</h1>
 						<p className="text-muted-foreground text-base">
-							Login or create your account.
+							Use your email and password. New emails create an account automatically.
 						</p>
 					</div>
           
           {/*  */}
           <div className="w-full flex flex-col gap-3 mb-2">
+            {notice ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                {notice}
+              </div>
+            ) : null}
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                 <Mail className="w-4 h-4" />
@@ -141,7 +109,12 @@ export function SignInPage() {
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 cursor-pointer text-xs select-none"></span>
             </div>
             <div className="w-full flex justify-end">
-              <button className="text-xs  hover:underline font-medium">
+              <button
+                type="button"
+                className="text-xs font-medium hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={busy || !email}
+                onClick={handleForgotPassword}
+              >
                 Forgot password?
               </button>
             </div>

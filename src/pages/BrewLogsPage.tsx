@@ -201,7 +201,7 @@ export function BrewLogDetailPage({ id }: { id: string }) {
             <Button variant="secondary" onClick={() => navigate(`/brew-logs/${log.id}/edit`)}>
               Edit
             </Button>
-            <Button variant="danger" onClick={remove}>
+            <Button variant="destructive" onClick={remove}>
               Delete
             </Button>
           </>

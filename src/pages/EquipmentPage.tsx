@@ -143,7 +143,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
               <Button variant="secondary" onClick={() => navigate(`/equipment/${item.id}/edit`)}>
                 Edit
               </Button>
-              <Button variant="danger" onClick={remove}>
+              <Button variant="destructive" onClick={remove}>
                 Delete
               </Button>
             </>
