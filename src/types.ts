@@ -1,5 +1,5 @@
 export type RoastLevel = "light" | "medium-light" | "medium" | "medium-dark" | "dark";
-export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "other";
+export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "co-ferment" | "other";
 export type BeanType = "arabica" | "robusta" | "blend" | "unknown";
 export type ParameterType = "number" | "text" | "select";
 export type BrewLogVisibility = "private" | "public";
