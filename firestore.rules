@@ -262,16 +262,52 @@ service cloud.firestore {
         && data.coffeeBagSnapshot.beanType == bag.beanType;
     }
 
-    function validBrewMethodSnapshotAndParams(data) {
-      let method = get(/databases/$(database)/documents/brewMethods/$(data.brewMethodId)).data;
-      return data.brewMethodSnapshot is map
+    function validBrewMethod(data, methodId, methodName, allowedParameterKeys, requiredParameterKeys) {
+      return data.brewMethodId == methodId
+        && data.brewMethodSnapshot is map
         && data.brewMethodSnapshot.keys().hasOnly(['id', 'name'])
-        && data.brewMethodSnapshot.id == data.brewMethodId
-        && data.brewMethodSnapshot.name == method.name
-        && method.allowedParameterKeys is list
-        && method.requiredParameterKeys is list
-        && data.brewParameters.keys().hasOnly(method.allowedParameterKeys)
-        && data.brewParameters.keys().hasAll(method.requiredParameterKeys);
+        && data.brewMethodSnapshot.id == methodId
+        && data.brewMethodSnapshot.name == methodName
+        && data.brewParameters.keys().hasOnly(allowedParameterKeys)
+        && data.brewParameters.keys().hasAll(requiredParameterKeys);
+    }
+
+    function validBrewMethodSnapshotAndParams(data) {
+      return validBrewMethod(
+          data,
+          'espresso',
+          'Espresso',
+          ['doseGrams', 'yieldGrams', 'grindSize', 'brewTimeSeconds', 'waterTemperatureC', 'pressureBars'],
+          ['doseGrams', 'yieldGrams', 'grindSize', 'brewTimeSeconds']
+        )
+        || validBrewMethod(
+          data,
+          'pour-over',
+          'Pour Over',
+          ['coffeeGrams', 'waterGrams', 'grindSize', 'waterTemperatureC', 'brewTimeSeconds', 'numberOfPours', 'dripperType'],
+          ['coffeeGrams', 'waterGrams', 'grindSize', 'brewTimeSeconds']
+        )
+        || validBrewMethod(
+          data,
+          'moka-pot',
+          'Moka Pot',
+          ['coffeeGrams', 'waterAmount', 'grindSize', 'heatLevel', 'brewTimeSeconds'],
+          ['coffeeGrams', 'waterAmount', 'grindSize']
+        )
+        || validBrewMethod(
+          data,
+          'french-press',
+          'French Press',
+          ['coffeeGrams', 'waterGrams', 'grindSize', 'waterTemperatureC', 'steepTimeSeconds'],
+          ['coffeeGrams', 'waterGrams', 'grindSize', 'steepTimeSeconds']
+        )
+        || validBrewMethod(
+          data,
+          'aeropress',
+          'AeroPress',
+          ['coffeeGrams', 'waterGrams', 'grindSize', 'waterTemperatureC', 'brewTimeSeconds', 'invertedMethod'],
+          ['coffeeGrams', 'waterGrams', 'grindSize', 'brewTimeSeconds']
+        );
     }
 
     function validEquipmentAt(data, index) {
