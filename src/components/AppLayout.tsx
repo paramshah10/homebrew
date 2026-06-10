@@ -56,9 +56,11 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
       <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <button className="flex items-center gap-3 text-left" onClick={() => navigate("/dashboard")}>
-            <span className="grid size-10 place-items-center rounded-lg bg-neutral-950 font-black text-white">B</span>
+            <span className="grid size-10 place-items-center rounded-lg border border-neutral-200 bg-white p-1.5">
+              <img src="/barista-logo.svg" alt="Barista" className="size-full object-contain" />
+            </span>
             <span>
-              <span className="block text-xl font-black leading-none">Home Brew</span>
+              <span className="block text-xl font-black leading-none">Barista</span>
               <span className="mono-label text-[0.62rem] text-neutral-500">Brew Analytics</span>
             </span>
           </button>
