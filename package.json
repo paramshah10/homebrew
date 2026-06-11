@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "functions:build": "npm --prefix functions run build",
     "typecheck": "tsc --noEmit",
     "seed:brew-methods": "tsx scripts/seed-brew-methods.ts"
   },

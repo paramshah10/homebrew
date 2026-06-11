@@ -17,6 +17,7 @@ import { db } from "./firebase";
 import { nowIso } from "./dates";
 import type {
   AppUser,
+  BrewAnalyticsBucket,
   BrewLog,
   BrewMethod,
   CoffeeBag,
@@ -35,10 +36,23 @@ export type RoasterInput = Omit<Roaster, "id" | "createdByUserId" | "createdAt" 
 export type ProductInput = Omit<Product, "id" | "createdByUserId" | "createdAt" | "updatedAt">;
 
 type Subscriber<T> = (items: T[]) => void;
+type DocumentSubscriber<T> = (item: T | null) => void;
 type ErrorHandler = (error: Error) => void;
 
 function mapSnapshot<T>(snapshot: QuerySnapshot<DocumentData>): T[] {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as T);
+}
+
+function mapDocument<T>(snapshot: { id: string; exists: () => boolean; data: () => DocumentData | undefined }): T | null {
+  return snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as T) : null;
+}
+
+export function analyticsBucketId(value: string, fallback = "unknown") {
+  const raw = String(value || fallback).trim().toLowerCase() || fallback;
+  return raw
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 140) || fallback;
 }
 
 function subscribeCollection<T>(
@@ -50,6 +64,14 @@ function subscribeCollection<T>(
   return onSnapshot(
     query(collection(db, collectionName), orderBy(sortField, "desc")),
     (snapshot) => subscriber(mapSnapshot<T>(snapshot)),
+    onError,
+  );
+}
+
+function subscribeDocument<T>(path: string, subscriber: DocumentSubscriber<T>, onError?: ErrorHandler) {
+  return onSnapshot(
+    doc(db, path),
+    (snapshot) => subscriber(mapDocument<T>(snapshot)),
     onError,
   );
 }
@@ -272,4 +294,51 @@ export async function updateBrewLog(id: string, input: BrewLogInput): Promise<vo
 
 export async function deleteBrewLog(id: string): Promise<void> {
   await deleteDoc(doc(db, "brewLogs", id));
+}
+
+export function subscribeUserAnalyticsSummary(userId: string, subscriber: DocumentSubscriber<BrewAnalyticsBucket>, onError?: ErrorHandler) {
+  return subscribeDocument<BrewAnalyticsBucket>(`users/${userId}/analytics/summary`, subscriber, onError);
+}
+
+export function subscribeUserCoffeeBagAnalytics(userId: string, coffeeBagId: string, subscriber: DocumentSubscriber<BrewAnalyticsBucket>, onError?: ErrorHandler) {
+  return subscribeDocument<BrewAnalyticsBucket>(`users/${userId}/coffeeBagAnalytics/${analyticsBucketId(coffeeBagId)}`, subscriber, onError);
+}
+
+export function subscribeUserCoffeeBagMethodAnalytics(
+  userId: string,
+  coffeeBagId: string,
+  brewMethodId: string,
+  subscriber: DocumentSubscriber<BrewAnalyticsBucket>,
+  onError?: ErrorHandler,
+) {
+  return subscribeDocument<BrewAnalyticsBucket>(
+    `users/${userId}/coffeeBagMethodAnalytics/${analyticsBucketId(`${coffeeBagId}_${brewMethodId}`)}`,
+    subscriber,
+    onError,
+  );
+}
+
+export function subscribeUserEquipmentAnalytics(userId: string, equipmentId: string, subscriber: DocumentSubscriber<BrewAnalyticsBucket>, onError?: ErrorHandler) {
+  return subscribeDocument<BrewAnalyticsBucket>(`users/${userId}/equipmentAnalytics/${analyticsBucketId(equipmentId)}`, subscriber, onError);
+}
+
+export function subscribeGlobalCoffeeBagAnalytics(coffeeBagId: string, subscriber: DocumentSubscriber<BrewAnalyticsBucket>, onError?: ErrorHandler) {
+  return subscribeDocument<BrewAnalyticsBucket>(`globalCoffeeBagAnalytics/${analyticsBucketId(coffeeBagId)}`, subscriber, onError);
+}
+
+export function subscribeGlobalCoffeeBagMethodAnalytics(
+  coffeeBagId: string,
+  brewMethodId: string,
+  subscriber: DocumentSubscriber<BrewAnalyticsBucket>,
+  onError?: ErrorHandler,
+) {
+  return subscribeDocument<BrewAnalyticsBucket>(
+    `globalCoffeeBagAnalytics/${analyticsBucketId(coffeeBagId)}/brewMethods/${analyticsBucketId(brewMethodId)}`,
+    subscriber,
+    onError,
+  );
+}
+
+export function subscribeGlobalRecommendationBucket(bucketKey: string, subscriber: DocumentSubscriber<BrewAnalyticsBucket>, onError?: ErrorHandler) {
+  return subscribeDocument<BrewAnalyticsBucket>(`globalRecommendationBuckets/${analyticsBucketId(bucketKey)}`, subscriber, onError);
 }

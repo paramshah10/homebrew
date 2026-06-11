@@ -479,6 +479,51 @@ service cloud.firestore {
           && validUserCoffeeBagLink(coffeeBagId, request.resource.data);
         allow delete: if isOwner(userId);
       }
+
+      match /analytics/{analyticsId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      match /coffeeBagAnalytics/{analyticsId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+
+        match /{nestedPath=**} {
+          allow read: if isOwner(userId);
+          allow write: if false;
+        }
+      }
+
+      match /coffeeBagMethodAnalytics/{analyticsId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+
+        match /{nestedPath=**} {
+          allow read: if isOwner(userId);
+          allow write: if false;
+        }
+      }
+
+      match /equipmentAnalytics/{analyticsId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+
+        match /{nestedPath=**} {
+          allow read: if isOwner(userId);
+          allow write: if false;
+        }
+      }
+
+      match /preferenceBuckets/{bucketId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      match /compositePreferenceBuckets/{bucketId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
     }
 
     match /coffeeBags/{coffeeBagId} {
@@ -557,6 +602,30 @@ service cloud.firestore {
     match /coffeeBagBrewMethodStats/{statId} {
       allow read: if signedIn();
       allow write: if false;
+    }
+
+    match /brewLogAggregateContributions/{contributionId} {
+      allow read, write: if false;
+    }
+
+    match /globalCoffeeBagAnalytics/{analyticsId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /{nestedPath=**} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+    }
+
+    match /globalRecommendationBuckets/{bucketId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /{nestedPath=**} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
     }
   }
 }

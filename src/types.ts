@@ -136,7 +136,7 @@ export interface BrewRating {
   aftertaste: number;
 }
 
-export type BrewParameters = Record<string, string | number>;
+export type BrewParameters = Record<string, string | number | boolean>;
 
 export interface CoffeeBagSnapshot {
   id: string;
@@ -191,6 +191,70 @@ export interface CoffeeBagBrewMethodStats {
   averageAftertaste: number;
   ratingCount: number;
   updatedAt: string;
+}
+
+export type RatingSums = Record<keyof BrewRating, number>;
+export type RatingAverages = Record<keyof BrewRating, number | null>;
+
+export interface RatingAggregate {
+  count: number;
+  sums: RatingSums;
+  averages: RatingAverages;
+  updatedAt: string;
+  schemaVersion: number;
+  lastLogAt?: string;
+}
+
+export interface BrewAnalyticsBucket extends RatingAggregate {
+  id: string;
+  kind: string;
+  userId?: string;
+  coffeeBagId?: string;
+  brewMethodId?: string;
+  equipmentId?: string;
+  equipmentType?: string;
+  dimension?: string;
+  value?: string;
+  bucketId?: string;
+  compositeKey?: string;
+  parameterSignature?: string;
+  parameterSignatureId?: string;
+  brewParameters?: BrewParameters;
+  coffeeBagSnapshot?: CoffeeBagSnapshot;
+  brewMethodSnapshot?: BrewMethodSnapshot;
+  equipmentSnapshot?: EquipmentSnapshot;
+  aggregateMode?: "rollup" | "shard";
+  shardId?: string;
+  shardCount?: number;
+  publicOnly?: boolean;
+}
+
+export interface BrewLogAggregateContribution {
+  id: string;
+  brewLogId: string;
+  userId: string;
+  sourceUpdatedAt: string;
+  sourceDeleted: false;
+  visibility: BrewLogVisibility;
+  publicEligible: boolean;
+  rating: BrewRating;
+  coffeeBag: CoffeeBagSnapshot;
+  brewMethod: BrewMethodSnapshot;
+  equipment: EquipmentSnapshot[];
+  brewParameters: BrewParameters;
+  normalizedBrewParameters: BrewParameters;
+  parameterSignature: string;
+  parameterSignatureId: string;
+  traitKeys: string[];
+  aggregateTargets: Array<{
+    path: string;
+    kind: string;
+    metadata: Record<string, unknown>;
+  }>;
+  globalShardId: string;
+  globalShardCount: number;
+  schemaVersion: number;
+  appliedAt: string;
 }
 
 export interface AverageStat {

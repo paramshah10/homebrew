@@ -56,6 +56,57 @@
         { "fieldPath": "process", "order": "ASCENDING" },
         { "fieldPath": "name", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "preferenceBuckets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "dimension", "order": "ASCENDING" },
+        { "fieldPath": "count", "order": "DESCENDING" },
+        { "fieldPath": "averages.overall", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "traitBuckets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "dimension", "order": "ASCENDING" },
+        { "fieldPath": "count", "order": "DESCENDING" },
+        { "fieldPath": "averages.overall", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "parameterProfiles",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "count", "order": "DESCENDING" },
+        { "fieldPath": "averages.overall", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "coffeeBuckets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "brewMethodId", "order": "ASCENDING" },
+        { "fieldPath": "count", "order": "DESCENDING" },
+        { "fieldPath": "averages.overall", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "equipmentBuckets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "count", "order": "DESCENDING" },
+        { "fieldPath": "averages.overall", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "equipmentTypeBuckets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "count", "order": "DESCENDING" },
+        { "fieldPath": "averages.overall", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
