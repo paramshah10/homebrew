@@ -11,7 +11,6 @@ const GLOBAL_SHARD_COUNT = 10;
 const RATING_KEYS = ["overall", "acidity", "bitterness", "sweetness", "body", "aroma", "aftertaste"] as const;
 
 type RatingKey = (typeof RATING_KEYS)[number];
-type BrewLogVisibility = "private" | "public";
 
 type BrewRating = Record<RatingKey, number>;
 type BrewParameters = Record<string, string | number | boolean | null | undefined>;
@@ -45,7 +44,6 @@ interface BrewLogData {
   equipmentIds: string[];
   brewParameters: BrewParameters;
   rating: BrewRating;
-  visibility: BrewLogVisibility;
   brewedAt: string;
   updatedAt: string;
   coffeeBagSnapshot: CoffeeBagSnapshot;
@@ -64,8 +62,6 @@ interface BrewLogContribution {
   userId: string;
   sourceUpdatedAt: string;
   sourceDeleted: false;
-  visibility: BrewLogVisibility;
-  publicEligible: boolean;
   rating: BrewRating;
   coffeeBag: CoffeeBagSnapshot;
   brewMethod: BrewMethodSnapshot;
@@ -277,75 +273,71 @@ function buildContribution(brewLogId: string, log: BrewLogData): BrewLogContribu
     });
   });
 
-  if (log.visibility === "public") {
-    const globalBase = {
-      coffeeBagId: log.coffeeBagId,
-      brewMethodId: log.brewMethodId,
-      coffeeBagSnapshot: log.coffeeBagSnapshot,
-      brewMethodSnapshot: log.brewMethodSnapshot,
-      publicOnly: true,
-      lastLogAt: log.brewedAt,
-    };
-    targets.push(...shardPair(`globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}`, shardId, globalBase, "globalCoffeeBag"));
+  const globalBase = {
+    coffeeBagId: log.coffeeBagId,
+    brewMethodId: log.brewMethodId,
+    coffeeBagSnapshot: log.coffeeBagSnapshot,
+    brewMethodSnapshot: log.brewMethodSnapshot,
+    publicOnly: true,
+    lastLogAt: log.brewedAt,
+  };
+  targets.push(...shardPair(`globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}`, shardId, globalBase, "globalCoffeeBag"));
+  targets.push(
+    ...shardPair(
+      `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}`,
+      shardId,
+      globalBase,
+      "globalCoffeeBagMethod",
+    ),
+  );
+  targets.push(
+    ...shardPair(
+      `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}/parameterProfiles/${parameterSignatureId}`,
+      shardId,
+      { ...globalBase, parameterSignature: signature, parameterSignatureId, brewParameters: normalizedBrewParameters },
+      "globalCoffeeBagMethodParameterProfile",
+    ),
+  );
+  log.equipmentSnapshots.forEach((equipment) => {
     targets.push(
       ...shardPair(
-        `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}`,
+        `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}/equipmentBuckets/${safeId(equipment.id)}`,
         shardId,
-        globalBase,
-        "globalCoffeeBagMethod",
+        { ...globalBase, equipmentSnapshot: equipment },
+        "globalCoffeeBagMethodEquipmentBucket",
       ),
     );
     targets.push(
       ...shardPair(
-        `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}/parameterProfiles/${parameterSignatureId}`,
+        `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}/equipmentTypeBuckets/${safeId(equipment.equipmentType)}`,
         shardId,
-        { ...globalBase, parameterSignature: signature, parameterSignatureId, brewParameters: normalizedBrewParameters },
-        "globalCoffeeBagMethodParameterProfile",
+        { ...globalBase, equipmentType: equipment.equipmentType },
+        "globalCoffeeBagMethodEquipmentTypeBucket",
       ),
     );
-    log.equipmentSnapshots.forEach((equipment) => {
-      targets.push(
-        ...shardPair(
-          `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}/equipmentBuckets/${safeId(equipment.id)}`,
-          shardId,
-          { ...globalBase, equipmentSnapshot: equipment },
-          "globalCoffeeBagMethodEquipmentBucket",
-        ),
-      );
-      targets.push(
-        ...shardPair(
-          `globalCoffeeBagAnalytics/${safeId(log.coffeeBagId)}/brewMethods/${safeId(log.brewMethodId)}/equipmentTypeBuckets/${safeId(equipment.equipmentType)}`,
-          shardId,
-          { ...globalBase, equipmentType: equipment.equipmentType },
-          "globalCoffeeBagMethodEquipmentTypeBucket",
-        ),
-      );
-      targets.push(
-        ...shardPair(
-          `globalRecommendationBuckets/${safeId(`${log.coffeeBagId}_${log.brewMethodId}_${equipment.id}`)}`,
-          shardId,
-          { ...globalBase, equipmentSnapshot: equipment, parameterSignature: signature, parameterSignatureId, brewParameters: normalizedBrewParameters },
-          "globalRecommendationExactEquipment",
-        ),
-      );
-      targets.push(
-        ...shardPair(
-          `globalRecommendationBuckets/${safeId(`${log.coffeeBagId}_${log.brewMethodId}_${equipment.equipmentType}`)}`,
-          shardId,
-          { ...globalBase, equipmentType: equipment.equipmentType, parameterSignature: signature, parameterSignatureId, brewParameters: normalizedBrewParameters },
-          "globalRecommendationEquipmentType",
-        ),
-      );
-    });
-  }
+    targets.push(
+      ...shardPair(
+        `globalRecommendationBuckets/${safeId(`${log.coffeeBagId}_${log.brewMethodId}_${equipment.id}`)}`,
+        shardId,
+        { ...globalBase, equipmentSnapshot: equipment, parameterSignature: signature, parameterSignatureId, brewParameters: normalizedBrewParameters },
+        "globalRecommendationExactEquipment",
+      ),
+    );
+    targets.push(
+      ...shardPair(
+        `globalRecommendationBuckets/${safeId(`${log.coffeeBagId}_${log.brewMethodId}_${equipment.equipmentType}`)}`,
+        shardId,
+        { ...globalBase, equipmentType: equipment.equipmentType, parameterSignature: signature, parameterSignatureId, brewParameters: normalizedBrewParameters },
+        "globalRecommendationEquipmentType",
+      ),
+    );
+  });
 
   return {
     brewLogId,
     userId: log.userId,
     sourceUpdatedAt: log.updatedAt,
     sourceDeleted: false,
-    visibility: log.visibility,
-    publicEligible: log.visibility === "public",
     rating,
     coffeeBag: log.coffeeBagSnapshot,
     brewMethod: log.brewMethodSnapshot,
@@ -447,7 +439,6 @@ export const aggregateBrewLog = onDocumentWritten("brewLogs/{brewLogId}", async 
     brewLogId,
     userId: desiredContribution?.userId,
     targetCount: desiredContribution?.aggregateTargets.length ?? 0,
-    publicEligible: desiredContribution?.publicEligible ?? false,
     schemaVersion: SCHEMA_VERSION,
   });
 });

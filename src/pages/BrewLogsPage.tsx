@@ -208,7 +208,7 @@ export function BrewLogDetailPage({ id }: { id: string }) {
         }
       />
       <Grid>
-        <StatBlock label="Overall" value={formatAverage(log.rating.overall)} detail={log.visibility} />
+        <StatBlock label="Overall" value={formatAverage(log.rating.overall)} />
         <StatBlock label="Equipment" value={plural(log.equipmentSnapshots.length, "item")} detail={log.equipmentSnapshots.map((item) => item.name).join(", ")} />
         <StatBlock label="Roast" value={log.coffeeBagSnapshot.roastLevel} detail={log.coffeeBagSnapshot.process} />
         <StatBlock label="Roaster" value={log.coffeeBagSnapshot.roasterCompany || "Unknown"} detail={log.coffeeBagSnapshot.origin} />

@@ -1,8 +1,7 @@
 export type RoastLevel = "light" | "medium-light" | "medium" | "medium-dark" | "dark";
-export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "co-ferment" | "other";
+export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "anaerobic fermentation" | "banana washed" | "anaerobic naturals" | "culture" | "co-ferment" | "other";
 export type BeanType = "arabica" | "robusta" | "blend" | "unknown";
 export type ParameterType = "number" | "text" | "select";
-export type BrewLogVisibility = "private" | "public";
 export type ProductType = "coffee" | "equipment";
 export type ProductStatus = "active" | "archived" | "coming-soon";
 export type UserCoffeeBagStatus = "current" | "past";
@@ -169,7 +168,6 @@ export interface BrewLog {
   brewParameters: BrewParameters;
   rating: BrewRating;
   notes: string;
-  visibility: BrewLogVisibility;
   brewedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -235,7 +233,6 @@ export interface BrewLogAggregateContribution {
   userId: string;
   sourceUpdatedAt: string;
   sourceDeleted: false;
-  visibility: BrewLogVisibility;
   publicEligible: boolean;
   rating: BrewRating;
   coffeeBag: CoffeeBagSnapshot;

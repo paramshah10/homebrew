@@ -24,7 +24,6 @@ export function BrewLogForm({
   const [brewParameters, setBrewParameters] = useState<BrewParameters>(brewLog?.brewParameters ?? {});
   const [rating, setRating] = useState<BrewRating>(brewLog?.rating ?? defaultRating);
   const [notes, setNotes] = useState(brewLog?.notes ?? "");
-  const [visibility, setVisibility] = useState(brewLog?.visibility ?? "private");
   const [brewedAt, setBrewedAt] = useState(
     brewLog ? dateTimeInputValue(new Date(brewLog.brewedAt)) : dateTimeInputValue(),
   );
@@ -85,7 +84,6 @@ export function BrewLogForm({
         brewParameters,
         rating,
         notes,
-        visibility,
         brewedAt: new Date(brewedAt).toISOString(),
         coffeeBagSnapshot: {
           id: coffeeBag.id,
@@ -210,12 +208,6 @@ export function BrewLogForm({
       <div className="grid gap-4 lg:grid-cols-[1fr_220px]">
         <Field label="Notes">
           <TextArea value={notes} onChange={(event) => setNotes(event.target.value)} />
-        </Field>
-        <Field label="Visibility">
-          <SelectInput value={visibility} onChange={(event) => setVisibility(event.target.value as "private" | "public")}>
-            <option value="private">Private</option>
-            <option value="public">Public</option>
-          </SelectInput>
         </Field>
       </div>
 
