@@ -84,6 +84,7 @@ export function BrewLogForm({
         brewParameters,
         rating,
         notes,
+        visibility: brewLog?.visibility ?? "public",
         brewedAt: new Date(brewedAt).toISOString(),
         coffeeBagSnapshot: {
           id: coffeeBag.id,

@@ -5,6 +5,7 @@ export type ParameterType = "number" | "text" | "select";
 export type ProductType = "coffee" | "equipment";
 export type ProductStatus = "active" | "archived" | "coming-soon";
 export type UserCoffeeBagStatus = "current" | "past";
+export type BrewLogVisibility = "private" | "public";
 
 export interface AppUser {
   id: string;
@@ -39,7 +40,6 @@ export interface CoffeeBag {
   origin: string;
   countryRegion: string;
   roastLevel: RoastLevel;
-  roastDate: string;
   process: CoffeeProcess;
   beanType: BeanType;
   tastingNotes: string[];
@@ -168,6 +168,7 @@ export interface BrewLog {
   brewParameters: BrewParameters;
   rating: BrewRating;
   notes: string;
+  visibility?: BrewLogVisibility;
   brewedAt: string;
   createdAt: string;
   updatedAt: string;

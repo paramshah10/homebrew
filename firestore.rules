@@ -57,8 +57,7 @@ service cloud.firestore {
         && data.origin is string
         && data.countryRegion is string
         && data.roastLevel in ['light', 'medium-light', 'medium', 'medium-dark', 'dark']
-        && data.roastDate is string
-        && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'other']
+        && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'anaerobic fermentation', 'banana washed', 'anaerobic naturals', 'culture', 'co-ferment', 'other']
         && data.beanType in ['arabica', 'robusta', 'blend', 'unknown']
         && data.tastingNotes is list
         && data.tastingNotes.size() <= 20
@@ -235,8 +234,7 @@ service cloud.firestore {
         && data.origin is string
         && data.countryRegion is string
         && data.roastLevel in ['light', 'medium-light', 'medium', 'medium-dark', 'dark']
-        && data.roastDate is string
-        && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'other']
+        && data.process in ['washed', 'natural', 'honey', 'anaerobic', 'anaerobic fermentation', 'banana washed', 'anaerobic naturals', 'culture', 'co-ferment', 'other']
         && data.beanType in ['arabica', 'robusta', 'blend', 'unknown']
         && data.tastingNotes is list
         && data.tastingNotes.size() <= 20

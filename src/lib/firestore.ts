@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   onSnapshot,
@@ -45,6 +46,11 @@ function mapSnapshot<T>(snapshot: QuerySnapshot<DocumentData>): T[] {
 
 function mapDocument<T>(snapshot: { id: string; exists: () => boolean; data: () => DocumentData | undefined }): T | null {
   return snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as T) : null;
+}
+
+function sanitizeCoffeeBagInput(input: CoffeeBagInput) {
+  const { roastDate: _legacyRoastDate, ...data } = input as CoffeeBagInput & { roastDate?: string };
+  return data;
 }
 
 export function analyticsBucketId(value: string, fallback = "unknown") {
@@ -195,7 +201,7 @@ export async function deleteProduct(id: string): Promise<void> {
 export async function createCoffeeBag(input: CoffeeBagInput, userId: string): Promise<string> {
   const timestamp = nowIso();
   const ref = await addDoc(collection(db, "coffeeBags"), {
-    ...input,
+    ...sanitizeCoffeeBagInput(input),
     createdByUserId: userId,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -206,7 +212,8 @@ export async function createCoffeeBag(input: CoffeeBagInput, userId: string): Pr
 
 export async function updateCoffeeBag(id: string, input: CoffeeBagInput): Promise<void> {
   await updateDoc(doc(db, "coffeeBags", id), {
-    ...input,
+    ...sanitizeCoffeeBagInput(input),
+    roastDate: deleteField(),
     updatedAt: nowIso(),
   });
 }
@@ -277,6 +284,7 @@ export async function createBrewLog(input: BrewLogInput, userId: string): Promis
   const timestamp = nowIso();
   const ref = await addDoc(collection(db, "brewLogs"), {
     ...input,
+    visibility: input.visibility ?? "public",
     userId,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -288,6 +296,7 @@ export async function createBrewLog(input: BrewLogInput, userId: string): Promis
 export async function updateBrewLog(id: string, input: BrewLogInput): Promise<void> {
   await updateDoc(doc(db, "brewLogs", id), {
     ...input,
+    visibility: input.visibility ?? "public",
     updatedAt: nowIso(),
   });
 }

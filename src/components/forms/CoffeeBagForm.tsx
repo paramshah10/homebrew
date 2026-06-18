@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { beanTypes, coffeeProcesses, roastLevels } from "../../constants";
 import type { CoffeeBag } from "../../types";
 import type { CoffeeBagInput } from "../../lib/firestore";
-import { todayInputValue } from "../../lib/dates";
 import { uploadCatalogImage } from "../../lib/storage";
 import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/Button";
@@ -15,7 +14,6 @@ const emptyBag: CoffeeBagInput = {
   origin: "",
   countryRegion: "",
   roastLevel: "medium-light",
-  roastDate: todayInputValue(),
   process: "washed",
   beanType: "arabica",
   tastingNotes: [],
@@ -33,7 +31,14 @@ export function CoffeeBagForm({
   const { user } = useAuth();
   const initial = useMemo<CoffeeBagInput>(() => {
     if (!coffeeBag) return emptyBag;
-    const { id: _id, createdByUserId: _createdByUserId, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = coffeeBag;
+    const {
+      id: _id,
+      createdByUserId: _createdByUserId,
+      createdAt: _createdAt,
+      updatedAt: _updatedAt,
+      roastDate: _legacyRoastDate,
+      ...input
+    } = coffeeBag as CoffeeBag & { roastDate?: string };
     return input;
   }, [coffeeBag]);
   const [form, setForm] = useState<CoffeeBagInput>(initial);
@@ -105,13 +110,6 @@ export function CoffeeBagForm({
               </option>
             ))}
           </SelectInput>
-        </Field>
-        <Field label="Roast date">
-          <TextInput
-            type="date"
-            value={form.roastDate}
-            onChange={(event) => setForm({ ...form, roastDate: event.target.value })}
-          />
         </Field>
         <Field label="Process">
           <SelectInput
