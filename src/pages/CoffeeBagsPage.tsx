@@ -141,11 +141,11 @@ function CoffeeCatalogCard({ bag, logCount, action }: { bag: CoffeeBag; logCount
         </div>
         <div className="mt-6 flex items-start justify-between gap-5">
           <div>
-            <p className="mono-label text-sm font-black text-neutral-950">{bag.roasterCompany}</p>
-            <h2 className="mt-3 text-2xl font-black text-neutral-950">{bag.name}</h2>
-            <p className="mt-2 text-lg text-neutral-700">{bag.tastingNotes.slice(0, 2).map(formatLabel).join(" & ") || formatLabel(bag.process)}</p>
+            <p className="mono-label text-xs font-black text-neutral-950">{bag.roasterCompany}</p>
+            <h3 className="mt-3 text-md font-black text-neutral-950">{bag.name}</h3>
+            <p className="mt-2 text-xs text-neutral-700">{bag.tastingNotes.slice(0, 2).map(formatLabel).join(" & ") || formatLabel(bag.process)}</p>
           </div>
-          <p className="whitespace-nowrap text-xl font-black text-neutral-950">{plural(logCount, "log")}</p>
+          <p className="whitespace-nowrap text-md font-black text-neutral-950">{plural(logCount, "log")}</p>
         </div>
         <p className="mt-4 flex items-center gap-2 font-bold text-red-500 opacity-0 transition group-hover:opacity-100">
           Details
