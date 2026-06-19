@@ -1,19 +1,21 @@
 import type { CoffeeBag, CoffeeProcess, RoastLevel } from "../types";
 
 export interface CoffeeFilters {
-  roastLevel: RoastLevel | "all";
-  origin: string;
-  process: CoffeeProcess | "all";
-  roaster: string;
-  beanType: string;
+  roastLevel: string[];
+  originType: string[];
+  countryRegion: string[];
+  process: string[];
+  roaster: string[];
+  beanType: string[];
 }
 
 export const emptyCoffeeFilters: CoffeeFilters = {
-  roastLevel: "all",
-  origin: "all",
-  process: "all",
-  roaster: "all",
-  beanType: "all",
+  roastLevel: [],
+  originType: [],
+  countryRegion: [],
+  process: [],
+  roaster: [],
+  beanType: [],
 };
 
 export function slugify(value: string) {
@@ -36,13 +38,18 @@ export function roasterKey(roasterCompany: string) {
   return slugify(roasterCompany || "unknown-roaster");
 }
 
+function matchesAny(selected: string[], value: string) {
+  return selected.length === 0 || selected.includes(value);
+}
+
 export function coffeeMatchesFilters(bag: CoffeeBag, filters: CoffeeFilters) {
   return (
-    (filters.roastLevel === "all" || bag.roastLevel === filters.roastLevel) &&
-    (filters.origin === "all" || bag.origin === filters.origin || bag.countryRegion === filters.origin) &&
-    (filters.process === "all" || bag.process === filters.process) &&
-    (filters.roaster === "all" || roasterKey(bag.roasterCompany) === filters.roaster) &&
-    (filters.beanType === "all" || bag.beanType === filters.beanType)
+    matchesAny(filters.roastLevel, bag.roastLevel) &&
+    matchesAny(filters.originType, bag.origin) &&
+    matchesAny(filters.countryRegion, bag.countryRegion) &&
+    matchesAny(filters.process, bag.process) &&
+    matchesAny(filters.roaster, roasterKey(bag.roasterCompany)) &&
+    matchesAny(filters.beanType, bag.beanType)
   );
 }
 
@@ -53,7 +60,9 @@ export function uniqueOptions(values: string[]) {
 export function coffeeFilterOptions(bags: CoffeeBag[]) {
   return {
     roasters: uniqueOptions(bags.map((bag) => bag.roasterCompany)),
-    origins: uniqueOptions(bags.flatMap((bag) => [bag.origin, bag.countryRegion])),
+    originTypes: uniqueOptions(bags.map((bag) => bag.origin)),
+    countryRegions: uniqueOptions(bags.map((bag) => bag.countryRegion)),
+    processes: uniqueOptions(bags.map((bag) => bag.process)),
     beanTypes: uniqueOptions(bags.map((bag) => bag.beanType)),
   };
 }

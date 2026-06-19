@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CoffeeBagForm } from "../components/forms/CoffeeBagForm";
 import { Button } from "../components/ui/Button";
@@ -27,35 +28,75 @@ import type { BrewLog, BrewRating, CoffeeBag } from "../types";
 
 type FilterSetter = (filters: CoffeeFilters) => void;
 
-function FilterSelect({
+function countByOption(
+  bags: CoffeeBag[],
+  values: string[],
+  match: (bag: CoffeeBag, value: string) => boolean,
+) {
+  return values.map((value) => ({
+    value,
+    label: formatLabel(value),
+    count: bags.filter((bag) => match(bag, value)).length,
+  }));
+}
+
+function toggleFilterValue(values: string[], value: string) {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
+
+function FilterDropdown({
   label,
-  value,
+  values,
   options,
-  onChange,
+  onToggle,
 }: {
   label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
+  values: string[];
+  options: { value: string; label: string; count: number }[];
+  onToggle: (value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const Icon = open ? ChevronUp : ChevronDown;
+
   return (
-    <label className="border-t border-neutral-200 py-4">
-      <span className="mb-2 flex items-center justify-between text-base font-bold text-neutral-950">
-        {label}
-        <span className="text-2xl font-light">+</span>
-      </span>
-      <select
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-950"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
+    <div className="border-t border-neutral-200">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-4 py-7 text-left text-xl font-medium text-neutral-700"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        <span>
+          {label}
+          {values.length > 0 ? <span className="ml-2 text-sm font-bold text-red-500">{values.length}</span> : null}
+        </span>
+        <Icon className="size-5 shrink-0 stroke-[1.8]" />
+      </button>
+      <div
+        className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+      >
+        <div className="min-h-0">
+          <div className="grid gap-4 pb-7">
+            {options.map((option) => {
+              const checked = values.includes(option.value);
+              return (
+                <label key={option.value} className="grid cursor-pointer grid-cols-[1.5rem_1fr_auto] items-center gap-4 pl-4 text-lg text-neutral-700">
+                  <input
+                    type="checkbox"
+                    className="size-5 appearance-none border border-neutral-300 bg-white checked:border-neutral-950 checked:bg-neutral-950 checked:shadow-[inset_0_0_0_4px_white] focus:outline-none focus:ring-4 focus:ring-neutral-100"
+                    checked={checked}
+                    onChange={() => onToggle(option.value)}
+                    tabIndex={open ? 0 : -1}
+                  />
+                  <span>{option.label}</span>
+                  <span className="text-base text-neutral-500">{option.count}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -72,59 +113,72 @@ function CoffeeFilterRail({
 }) {
   const options = coffeeFilterOptions(bags);
   const set = (patch: Partial<CoffeeFilters>) => setFilters({ ...filters, ...patch });
+  const roastOptions = countByOption(bags, ["light", "medium-light", "medium", "medium-dark", "dark"], (bag, value) => bag.roastLevel === value);
+  const originTypeOptions = options.originTypes.map((value) => ({
+    value,
+    label: formatLabel(value),
+    count: bags.filter((bag) => bag.origin === value).length,
+  }));
+  const countryRegionOptions = options.countryRegions.map((value) => ({
+    value,
+    label: value,
+    count: bags.filter((bag) => bag.countryRegion === value).length,
+  }));
+  const processOptions = countByOption(bags, options.processes, (bag, value) => bag.process === value);
+  const beanTypeOptions = countByOption(bags, options.beanTypes, (bag, value) => bag.beanType === value);
+  const roasterOptions = options.roasters.map((value) => ({
+    value: roasterKey(value),
+    label: value,
+    count: bags.filter((bag) => roasterKey(bag.roasterCompany) === roasterKey(value)).length,
+  }));
 
   return (
     <aside className="lg:sticky lg:top-8 lg:self-start">
-      <div className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <SlidersIcon className="size-5" />
-          <h2 className="text-xl font-black">Filters</h2>
-        </div>
-        <button className="font-bold text-red-500 underline" onClick={() => setFilters(emptyCoffeeFilters)}>
+      <div className="mb-10 flex items-start justify-between gap-4">
+        <h2 className="text-xl font-normal leading-none text-neutral-700">Filter by</h2>
+        <button className="pt-2 text-sm font-bold text-red-500 underline" onClick={() => setFilters(emptyCoffeeFilters)}>
           Clear
         </button>
       </div>
-      <FilterSelect
+      <FilterDropdown
         label="Roast Level"
-        value={filters.roastLevel}
-        options={[
-          { value: "all", label: "All roast levels" },
-          ...["light", "medium-light", "medium", "medium-dark", "dark"].map((value) => ({ value, label: formatLabel(value) })),
-        ]}
-        onChange={(value) => set({ roastLevel: value as CoffeeFilters["roastLevel"] })}
+        values={filters.roastLevel}
+        options={roastOptions}
+        onToggle={(value) => set({ roastLevel: toggleFilterValue(filters.roastLevel, value) })}
       />
-      <FilterSelect
-        label="Origin"
-        value={filters.origin}
-        options={[{ value: "all", label: "All origins" }, ...options.origins.map((value) => ({ value, label: value }))]}
-        onChange={(origin) => set({ origin })}
+      <FilterDropdown
+        label="Origin Type"
+        values={filters.originType}
+        options={originTypeOptions}
+        onToggle={(value) => set({ originType: toggleFilterValue(filters.originType, value) })}
       />
-      <FilterSelect
+      <FilterDropdown
+        label="Country of Origin"
+        values={filters.countryRegion}
+        options={countryRegionOptions}
+        onToggle={(value) => set({ countryRegion: toggleFilterValue(filters.countryRegion, value) })}
+      />
+      <FilterDropdown
         label="Process"
-        value={filters.process}
-        options={[
-          { value: "all", label: "All processes" },
-          ...["washed", "natural", "honey", "anaerobic", "other"].map((value) => ({ value, label: formatLabel(value) })),
-        ]}
-        onChange={(value) => set({ process: value as CoffeeFilters["process"] })}
+        values={filters.process}
+        options={processOptions}
+        onToggle={(value) => set({ process: toggleFilterValue(filters.process, value) })}
       />
-      <FilterSelect
+      <FilterDropdown
         label="Coffee Type"
-        value={filters.beanType}
-        options={[{ value: "all", label: "All bean types" }, ...options.beanTypes.map((value) => ({ value, label: formatLabel(value) }))]}
-        onChange={(beanType) => set({ beanType })}
+        values={filters.beanType}
+        options={beanTypeOptions}
+        onToggle={(value) => set({ beanType: toggleFilterValue(filters.beanType, value) })}
       />
       {showRoaster ? (
-        <FilterSelect
+        <FilterDropdown
           label="Roaster"
-          value={filters.roaster}
-          options={[
-            { value: "all", label: "All roasters" },
-            ...options.roasters.map((value) => ({ value: roasterKey(value), label: value })),
-          ]}
-          onChange={(roaster) => set({ roaster })}
+          values={filters.roaster}
+          options={roasterOptions}
+          onToggle={(value) => set({ roaster: toggleFilterValue(filters.roaster, value) })}
         />
       ) : null}
+      <div className="border-t border-neutral-200" />
     </aside>
   );
 }
@@ -194,7 +248,7 @@ export function CoffeeCatalog({
         }
       />
       {toolbar ? <div className="mb-8 flex flex-wrap gap-2">{toolbar}</div> : null}
-      <div className="grid gap-10 lg:grid-cols-[16rem_1fr]">
+      <div className="grid gap-10 lg:grid-cols-[20rem_1fr]">
         <CoffeeFilterRail bags={bags} filters={filters} setFilters={setFilters} showRoaster={showRoasterFilter} />
         <section>
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
