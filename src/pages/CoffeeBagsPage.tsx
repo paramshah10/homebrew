@@ -22,6 +22,7 @@ import {
 import { addCoffeeBagToUser, createCoffeeBag, updateCoffeeBag, updateUserCoffeeBagStatus, type CoffeeBagInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
+import { latestGrindRecommendations } from "../lib/recommendations";
 import type { BrewLog, BrewRating, CoffeeBag } from "../types";
 
 type FilterSetter = (filters: CoffeeFilters) => void;
@@ -441,6 +442,34 @@ function BrewMethodRankList({ stats }: { stats: Array<{ id: string; label: strin
   );
 }
 
+function GrindRecommendationList({ logs }: { logs: BrewLog[] }) {
+  const { brewMethods } = useData();
+  const recommendations = latestGrindRecommendations(logs, brewMethods).slice(0, 3);
+
+  if (recommendations.length === 0) return <p className="border-y border-neutral-200 py-5 text-sm text-neutral-500">No yield-based grind recommendations yet.</p>;
+
+  return (
+    <div className="divide-y divide-neutral-200 border-y border-neutral-200">
+      {recommendations.map(({ log, method, recommendation }) => (
+        <button
+          key={`${log.id}-${method.id}`}
+          className="grid w-full gap-3 py-4 text-left transition hover:bg-neutral-50 sm:grid-cols-[1fr_auto] sm:items-center sm:px-3"
+          onClick={() => navigate(`/brew-logs/${log.id}`)}
+        >
+          <span>
+            <span className="block font-black text-neutral-950">{recommendation.title}</span>
+            <span className="mt-1 block text-sm leading-6 text-neutral-600">{recommendation.detail}</span>
+            <span className="mono-label mt-2 block text-[0.68rem] text-neutral-500">{method.name} / {displayDate(log.brewedAt)}</span>
+          </span>
+          <span className="text-sm font-black text-red-500">
+            {formatAverage(recommendation.loggedOutput)}{recommendation.unit} / {formatAverage(recommendation.targetOutput)}{recommendation.unit}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function CoffeeBrewLogList({ logs, emptyTitle }: { logs: BrewLog[]; emptyTitle: string }) {
   if (logs.length === 0) return <EmptyState title={emptyTitle} />;
 
@@ -573,6 +602,10 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
             <div>
               <h3 className="mb-3 text-base font-black text-neutral-950">Best brew methods for this coffee</h3>
               <BrewMethodRankList stats={bestMethods} />
+            </div>
+            <div>
+              <h3 className="mb-3 text-base font-black text-neutral-950">Grind recommendations</h3>
+              <GrindRecommendationList logs={logs} />
             </div>
           </div>
         </div>

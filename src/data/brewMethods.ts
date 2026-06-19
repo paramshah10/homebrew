@@ -4,6 +4,14 @@ const brewMethodDefinitions: Array<Omit<BrewMethod, "allowedParameterKeys" | "re
   {
     id: "espresso",
     name: "Espresso",
+    idealOutput: {
+      inputParameterKey: "doseGrams",
+      outputParameterKey: "yieldGrams",
+      outputLabel: "Yield",
+      targetRatio: 2,
+      toleranceRatio: 0.1,
+      unit: "g",
+    },
     allowedParameters: [
       { key: "doseGrams", label: "Dose", type: "number", unit: "g", required: true },
       { key: "yieldGrams", label: "Yield", type: "number", unit: "g", required: true },

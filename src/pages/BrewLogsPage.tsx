@@ -12,6 +12,7 @@ import { displayDate } from "../lib/dates";
 import { createBrewLog, deleteBrewLog, updateBrewLog, type BrewLogInput } from "../lib/firestore";
 import { formatAverage, plural } from "../lib/format";
 import { navigate } from "../lib/navigation";
+import { grindRecommendationForLog } from "../lib/recommendations";
 import type { BrewLog } from "../types";
 
 function parameterValue(log: BrewLog, keys: string[], fallback = "—"): string {
@@ -178,10 +179,12 @@ export function BrewLogFormPage({ id }: { id?: string }) {
 }
 
 export function BrewLogDetailPage({ id }: { id: string }) {
-  const { brewLogs } = useData();
+  const { brewLogs, brewMethods } = useData();
   const log = brewLogs.find((item) => item.id === id);
 
   if (!log) return <EmptyState title="Brew log not found" action={<Button onClick={() => navigate("/brew-logs")}>Back</Button>} />;
+  const method = brewMethods.find((item) => item.id === log.brewMethodId);
+  const recommendation = grindRecommendationForLog(log, method);
 
   async function remove() {
     if (!log) return;
@@ -235,6 +238,21 @@ export function BrewLogDetailPage({ id }: { id: string }) {
           ))}
         </div>
       </Panel>
+      {recommendation ? (
+        <Panel>
+          <p className="mono-label text-[0.7rem] text-neutral-500">Grind recommendation</p>
+          <h2 className="mt-2 text-2xl font-black text-neutral-950">{recommendation.title}</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-700">{recommendation.detail}</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <StatBlock label="Logged output" value={`${formatAverage(recommendation.loggedOutput)}${recommendation.unit}`} />
+            <StatBlock label="Ideal output" value={`${formatAverage(recommendation.targetOutput)}${recommendation.unit}`} />
+            <StatBlock
+              label="Target range"
+              value={`${formatAverage(recommendation.minOutput)}-${formatAverage(recommendation.maxOutput)}${recommendation.unit}`}
+            />
+          </div>
+        </Panel>
+      ) : null}
       {log.notes ? (
         <Panel>
           <h2 className="text-lg font-semibold">Notes</h2>

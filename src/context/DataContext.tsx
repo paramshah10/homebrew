@@ -28,6 +28,15 @@ interface DataContextValue {
 
 const DataContext = createContext<DataContextValue | undefined>(undefined);
 
+function mergeBrewMethodsWithSeed(methods: BrewMethod[]) {
+  if (methods.length === 0) return seedBrewMethods;
+  const seedById = new Map(seedBrewMethods.map((method) => [method.id, method]));
+  return methods.map((method) => {
+    const seed = seedById.get(method.id);
+    return seed ? { ...seed, ...method, idealOutput: method.idealOutput ?? seed.idealOutput } : method;
+  });
+}
+
 export function DataProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [allCoffeeBags, setAllCoffeeBags] = useState<CoffeeBag[]>([]);
@@ -66,7 +75,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const unsubscribers = [
       subscribeCoffeeBags(setReady(setAllCoffeeBags), handleError),
       subscribeUserCoffeeBagLinks(user.uid, setReady(setUserCoffeeBagLinks), handleError),
-      subscribeBrewMethods(setReady(setBrewMethods, (items) => (items.length > 0 ? items : seedBrewMethods)), handleError),
+      subscribeBrewMethods(setReady(setBrewMethods, mergeBrewMethodsWithSeed), handleError),
       subscribeEquipment(setReady(setAllEquipment), handleError),
       subscribeUserEquipmentLinks(user.uid, setReady(setUserEquipmentLinks), handleError),
       subscribeBrewLogsForUser(user.uid, setReady(setBrewLogs), handleError),

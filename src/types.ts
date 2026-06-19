@@ -23,9 +23,21 @@ export interface BrewParameterDefinition {
   required: boolean;
 }
 
+export interface IdealOutputDefinition {
+  outputParameterKey: string;
+  outputLabel: string;
+  inputParameterKey?: string;
+  targetValue?: number;
+  targetRatio?: number;
+  toleranceValue?: number;
+  toleranceRatio?: number;
+  unit: string;
+}
+
 export interface BrewMethod {
   id: string;
   name: string;
+  idealOutput?: IdealOutputDefinition;
   allowedParameters: BrewParameterDefinition[];
   allowedParameterKeys: string[];
   requiredParameterKeys: string[];
