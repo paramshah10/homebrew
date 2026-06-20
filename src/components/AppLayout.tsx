@@ -47,12 +47,12 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
   }
 
   return (
-    <div className="app-surface min-h-svh text-neutral-950">
+    <div className="app-surface relative isolate min-h-svh text-neutral-950">
       <Particles
 				color="#666666"
 				quantity={500}
 				ease={20}
-				className="absolute inset-0"
+				className="absolute inset-0 z-0"
 			/>
       <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-5 py-3 backdrop-blur md:px-8 lg:px-10">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3">
@@ -71,7 +71,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-12 px-5 pb-36 pt-8 md:px-8 lg:px-10 lg:py-16 lg:pb-40 xl:px-8 2xl:px-0">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-12 px-5 pb-36 pt-8 md:px-8 lg:px-10 lg:py-16 lg:pb-40 xl:px-8 2xl:px-0">
         {error ? <ErrorState message={error} /> : null}
         {loading ? <LoadingState label="Syncing Firestore data" /> : children}
       </main>

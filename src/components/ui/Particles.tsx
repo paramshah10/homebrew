@@ -73,6 +73,7 @@ const Particles: React.FC<ParticlesProps> = ({
   const mousePosition = MousePosition()
   const mouse = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
   const canvasSize = useRef<{ w: number; h: number }>({ w: 0, h: 0 })
+  const frameRef = useRef<number | null>(null)
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio : 1
 
   useEffect(() => {
@@ -82,9 +83,16 @@ const Particles: React.FC<ParticlesProps> = ({
     initCanvas()
     animate()
     window.addEventListener("resize", initCanvas)
+    const observedElement = canvasContainerRef.current
+    const observer = typeof ResizeObserver !== "undefined" && observedElement
+      ? new ResizeObserver(initCanvas)
+      : null
+    if (observer && observedElement) observer.observe(observedElement)
 
     return () => {
       window.removeEventListener("resize", initCanvas)
+      observer?.disconnect()
+      if (frameRef.current != null) window.cancelAnimationFrame(frameRef.current)
     }
   }, [color])
 
@@ -97,8 +105,7 @@ const Particles: React.FC<ParticlesProps> = ({
   }, [refresh])
 
   const initCanvas = () => {
-    resizeCanvas()
-    drawParticles()
+    if (resizeCanvas()) drawParticles()
   }
 
   const onMouseMove = () => {
@@ -130,15 +137,20 @@ const Particles: React.FC<ParticlesProps> = ({
 
   const resizeCanvas = () => {
     if (canvasContainerRef.current && canvasRef.current && context.current) {
+      const nextWidth = canvasContainerRef.current.offsetWidth
+      const nextHeight = canvasContainerRef.current.offsetHeight
+      if (nextWidth === canvasSize.current.w && nextHeight === canvasSize.current.h) return false
       circles.current.length = 0
-      canvasSize.current.w = canvasContainerRef.current.offsetWidth
-      canvasSize.current.h = canvasContainerRef.current.offsetHeight
+      canvasSize.current.w = nextWidth
+      canvasSize.current.h = nextHeight
       canvasRef.current.width = canvasSize.current.w * dpr
       canvasRef.current.height = canvasSize.current.h * dpr
       canvasRef.current.style.width = `${canvasSize.current.w}px`
       canvasRef.current.style.height = `${canvasSize.current.h}px`
       context.current.scale(dpr, dpr)
+      return true
     }
+    return false
   }
 
   const circleParams = (): Circle => {
@@ -264,7 +276,7 @@ const Particles: React.FC<ParticlesProps> = ({
         // update the circle position
       }
     })
-    window.requestAnimationFrame(animate)
+    frameRef.current = window.requestAnimationFrame(animate)
   }
 
   return (

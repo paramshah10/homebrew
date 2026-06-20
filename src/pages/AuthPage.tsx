@@ -52,15 +52,15 @@ export function SignInPage() {
   }
 
 	return (
-		<div className="relative md:h-screen md:overflow-hidden w-full">
+		<div className="relative isolate min-h-svh w-full md:h-screen md:overflow-hidden">
 			<Particles
 				color="#666666"
 				quantity={500}
 				ease={20}
-				className="absolute inset-0"
+				className="absolute inset-0 z-0"
 			/>
 			
-			<div className="relative mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-4">
+			<div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-4">
 				<div className="mx-auto space-y-4 sm:w-sm">
 					<div className="flex items-center gap-2">
 						<Grid2x2PlusIcon className="size-6" />
