@@ -36,11 +36,11 @@ export function RatingInput({ value, onChange }: { value: BrewRating; onChange: 
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 sm:grid-cols-2">
       {ratingFields.map((field) => {
         const current = value[field.key];
         return (
-          <label key={field.key} className={field.key === "overall" ? "rounded-lg border border-neutral-200 bg-white p-4" : "block"}>
+          <label key={field.key} className={field.key === "overall" ? "rounded-lg border border-neutral-200 bg-white p-4 sm:col-span-2" : "block"}>
             <span className="flex items-center justify-between gap-4">
               <span className="text-sm font-black text-neutral-950">
                 {field.label}

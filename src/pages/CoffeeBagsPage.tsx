@@ -7,6 +7,7 @@ import { ArrowRightIcon, ChartIcon, GlobeIcon, PlusIcon, RoasterIcon, SlidersIco
 import { PageHeader, Panel } from "../components/ui/Page";
 import { CoffeeBagVisual } from "../components/ui/ProductVisual";
 import { EmptyState } from "../components/ui/Status";
+import { StarRating } from "../components/ui/StarRating";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { averageBy, averageRating, ratingBreakdown } from "../lib/analytics";
@@ -601,7 +602,7 @@ export function CoffeeBagDetailPage({ id }: { id: string }) {
             </button>
             <h1 className="mt-6 font-serif text-4xl font-black leading-[0.98] text-neutral-950 sm:text-5xl md:text-[3.45rem]">{bag.name}</h1>
             <div className="mt-6 flex items-center gap-3">
-              <span className="text-xl leading-none text-red-500">{"★".repeat(avg ? Math.round(avg / 2) : 0)}{"☆".repeat(avg ? 5 - Math.round(avg / 2) : 5)}</span>
+              <StarRating rating={avg} className="text-xl" />
               <span className="text-base text-neutral-700">{plural(logs.length, "review")}</span>
             </div>
             <RoastLevelStrip bag={bag} />

@@ -4,6 +4,7 @@ import { Button } from "../components/ui/Button";
 import { ArrowRightIcon, PlusIcon, SearchIcon, SlidersIcon } from "../components/ui/Icons";
 import { Grid, PageHeader, Panel } from "../components/ui/Page";
 import { EmptyState } from "../components/ui/Status";
+import { StarRating } from "../components/ui/StarRating";
 import { StatBlock } from "../components/ui/StatBlock";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
@@ -89,7 +90,7 @@ export function BrewLogsPage() {
                     <span className="chip">{log.brewMethodSnapshot.name}</span>
                     <span className="chip bg-neutral-100 text-neutral-950">{log.equipmentSnapshots[0]?.name ?? "Setup"}</span>
                   </div>
-                  <span className="text-lg leading-none text-red-500">{"★".repeat(Math.round(log.rating.overall / 2))}</span>
+                  <StarRating rating={log.rating.overall} className="text-lg" />
                 </div>
                 <div className="mt-5">
                   <h2 className="text-2xl font-black leading-tight text-neutral-950">{log.coffeeBagSnapshot.name}</h2>
