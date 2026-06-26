@@ -54,7 +54,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
 				ease={20}
 				className="absolute inset-0 z-0"
 			/>
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-5 py-3 backdrop-blur md:px-8 lg:px-10">
+      <header className="sticky top-0 z-[100] border-b border-neutral-200 bg-white px-5 py-3 md:px-8 lg:px-10">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3">
           <button className="flex items-center gap-3 text-left" onClick={() => navigate("/dashboard")}>
             <span className="grid size-10 place-items-center rounded-lg border border-neutral-200 bg-white p-1.5">
