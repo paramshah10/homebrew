@@ -1,7 +1,7 @@
 import type { BeanType, CoffeeProcess, RoastLevel } from "./types";
 
 export const roastLevels: RoastLevel[] = ["light", "medium-light", "medium", "medium-dark", "dark"];
-export const coffeeProcesses: CoffeeProcess[] = ["washed", "natural", "honey", "anaerobic", "anaerobic fermentation", "banana washed", "anaerobic washed", "anaerobic naturals", "culture", "co-ferment", "experimental", "other"];
+export const coffeeProcesses: CoffeeProcess[] = ["washed", "natural", "honey", "anaerobic", "anaerobic fermentation", "banana washed", "anaerobic washed", "anaerobic naturals", "culture", "co-ferment", "experimental", "thermal shocked", "other"];
 export const beanTypes: BeanType[] = ["arabica", "robusta", "blend"];
 
 export const equipmentTypes = [

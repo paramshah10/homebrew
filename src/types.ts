@@ -1,5 +1,5 @@
 export type RoastLevel = "light" | "medium-light" | "medium" | "medium-dark" | "dark";
-export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "anaerobic fermentation" | "banana washed" | "anaerobic washed" | "anaerobic naturals" | "culture" | "co-ferment" | "experimental" | "other";
+export type CoffeeProcess = "washed" | "natural" | "honey" | "anaerobic" | "anaerobic fermentation" | "banana washed" | "anaerobic washed" | "anaerobic naturals" | "culture" | "co-ferment" | "experimental" | "thermal shocked" | "other";
 export type BeanType = "arabica" | "robusta" | "blend" | "unknown";
 export type ParameterType = "number" | "text" | "select";
 export type ProductType = "coffee" | "equipment";
